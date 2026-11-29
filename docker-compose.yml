@@ -1,0 +1,136 @@
+# =============================================================================
+# NAVORA — Docker Compose (Development)
+# =============================================================================
+#
+# Services:
+#   postgres  — PostgreSQL 16 + PostGIS 3
+#   backend   — Express + TypeScript API (hot reload via tsx watch)
+#   frontend  — React + Vite (hot reload via Vite HMR)
+#
+# Usage:
+#   cp .env.example .env          # fill in your values
+#   docker-compose up --build     # start all services
+#   docker-compose down           # stop (keeps volumes)
+#   docker-compose down -v        # stop + delete volumes (clean slate)
+#
+# Ports:
+#   Frontend : http://localhost:5173
+#   Backend  : http://localhost:8000
+#   Postgres : localhost:5432 (host-only; containers use 'postgres:5432')
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 16 with PostGIS 3 extension
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: navora_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-navora_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-navora_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-navora_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Init script: enable PostGIS extension on first startup
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-navora_user} -d ${POSTGRES_DB:-navora_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - navora_network
+
+  # ---------------------------------------------------------------------------
+  # Backend — Express + TypeScript (development with hot reload)
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: navora_backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      BACKEND_PORT: 8000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-navora_user}:${POSTGRES_PASSWORD:-navora_dev_password}@postgres:5432/${POSTGRES_DB:-navora_db}
+      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_replace_in_production}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      OSRM_BASE_URL: ${OSRM_BASE_URL:-http://router.project-osrm.org}
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount source for hot reload (node_modules excluded via named volume trick)
+      - ./backend/src:/app/src:delegated
+      - ./backend/prisma:/app/prisma:delegated
+      - backend_node_modules:/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - navora_network
+
+  # ---------------------------------------------------------------------------
+  # Frontend — React + Vite (development with HMR)
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    container_name: navora_frontend
+    restart: unless-stopped
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000/api/v1
+      VITE_SOCKET_URL: http://localhost:8000
+      VITE_APP_NAME: NAVORA
+      VITE_APP_ENV: development
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src:delegated
+      - ./frontend/public:/app/public:delegated
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - navora_network
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  navora_network:
+    driver: bridge
+    name: navora_network
+
+# =============================================================================
+# Volumes
+# Named volumes for postgres data persistence and node_modules caching
+# (node_modules volumes prevent host node_modules from being mounted into container)
+# =============================================================================
+volumes:
+  postgres_data:
+    name: navora_postgres_data
+  backend_node_modules:
+    name: navora_backend_node_modules
+  frontend_node_modules:
+    name: navora_frontend_node_modules

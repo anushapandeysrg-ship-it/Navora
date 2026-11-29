@@ -1,0 +1,424 @@
+// =============================================================================
+// Prisma Schema — NAVORA Database
+// PostgreSQL + PostGIS (geospatial support)
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  ADMIN
+  OPERATIONS_MANAGER
+  DISPATCHER
+  VIEWER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum DriverStatus {
+  AVAILABLE
+  ON_DELIVERY
+  OFF_DUTY
+  SUSPENDED
+}
+
+enum VehicleStatus {
+  ACTIVE
+  IN_MAINTENANCE
+  RETIRED
+  ASSIGNED
+}
+
+enum VehicleType {
+  MOTORCYCLE
+  CAR
+  VAN
+  TRUCK
+  CARGO_TRUCK
+}
+
+enum OrderStatus {
+  PENDING
+  ASSIGNED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum OrderPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum DispatchStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum RouteStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum NotificationType {
+  INFO
+  WARNING
+  ALERT
+  SUCCESS
+  ERROR
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  DISPATCH_ASSIGN
+  DISPATCH_CANCEL
+  ORDER_STATUS_CHANGE
+  DRIVER_STATUS_CHANGE
+  AI_ACTION_EXECUTED
+}
+
+// ---------------------------------------------------------------------------
+// Organization
+// Multi-org support: each org has its own fleet, drivers, orders
+// ---------------------------------------------------------------------------
+model Organization {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  logoUrl     String?
+  address     String?
+  phone       String?
+  email       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  drivers     Driver[]
+  vehicles    Vehicle[]
+  orders      Order[]
+  dispatches  Dispatch[]
+  routes      Route[]
+  notifications Notification[]
+  auditLogs   AuditLog[]
+
+  @@map("organizations")
+}
+
+// ---------------------------------------------------------------------------
+// User — Platform operators (managers, dispatchers, admins)
+// ---------------------------------------------------------------------------
+model User {
+  id             String     @id @default(uuid())
+  organizationId String
+  email          String     @unique
+  passwordHash   String
+  firstName      String
+  lastName       String
+  role           UserRole   @default(VIEWER)
+  status         UserStatus @default(ACTIVE)
+  avatarUrl      String?
+  lastLoginAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  dispatches     Dispatch[]   @relation("DispatchCreatedBy")
+  auditLogs      AuditLog[]   @relation("AuditLogUser")
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// Driver — Delivery drivers linked to an organization
+// ---------------------------------------------------------------------------
+model Driver {
+  id             String       @id @default(uuid())
+  organizationId String
+  firstName      String
+  lastName       String
+  email          String       @unique
+  phone          String
+  licenseNumber  String       @unique
+  status         DriverStatus @default(AVAILABLE)
+  avatarUrl      String?
+  rating         Float        @default(5.0)
+  totalDeliveries Int         @default(0)
+  onTimeDeliveries Int        @default(0)
+  notes          String?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  vehicle        Vehicle?          @relation("DriverVehicle")
+  dispatches     Dispatch[]
+  locations      VehicleLocation[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("drivers")
+}
+
+// ---------------------------------------------------------------------------
+// Vehicle — Fleet vehicles
+// ---------------------------------------------------------------------------
+model Vehicle {
+  id             String        @id @default(uuid())
+  organizationId String
+  driverId       String?       @unique
+  plateNumber    String        @unique
+  make           String
+  model          String
+  year           Int
+  type           VehicleType
+  status         VehicleStatus @default(ACTIVE)
+  capacityKg     Float
+  capacityM3     Float?
+  color          String?
+  fuelType       String?
+  currentLatitude  Float?
+  currentLongitude Float?
+  lastLocationAt   DateTime?
+  mileage        Float         @default(0)
+  notes          String?
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  driver         Driver?           @relation("DriverVehicle", fields: [driverId], references: [id])
+  dispatches     Dispatch[]
+  locations      VehicleLocation[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([driverId])
+  @@map("vehicles")
+}
+
+// ---------------------------------------------------------------------------
+// Order — Delivery orders
+// ---------------------------------------------------------------------------
+model Order {
+  id                String        @id @default(uuid())
+  organizationId    String
+  orderNumber       String        @unique
+  status            OrderStatus   @default(PENDING)
+  priority          OrderPriority @default(NORMAL)
+
+  // Customer info
+  customerName      String
+  customerPhone     String?
+  customerEmail     String?
+
+  // Pickup location
+  pickupAddress     String
+  pickupLatitude    Float
+  pickupLongitude   Float
+  pickupNotes       String?
+  pickupAt          DateTime?
+  pickedUpAt        DateTime?
+
+  // Delivery location
+  deliveryAddress   String
+  deliveryLatitude  Float
+  deliveryLongitude Float
+  deliveryNotes     String?
+  scheduledAt       DateTime?
+  deliveredAt       DateTime?
+
+  // Package info
+  weightKg          Float?
+  dimensionsJson    Json?        // {l, w, h} in cm
+  packageNotes      String?
+  fragile           Boolean      @default(false)
+
+  // Tracking
+  estimatedDuration Int?         // minutes
+  estimatedDistance Float?       // kilometers
+  actualDuration    Int?         // minutes
+  actualDistance    Float?       // kilometers
+
+  failureReason     String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  organization      Organization @relation(fields: [organizationId], references: [id])
+  dispatch          Dispatch?
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([priority])
+  @@index([scheduledAt])
+  @@index([orderNumber])
+  @@map("orders")
+}
+
+// ---------------------------------------------------------------------------
+// Dispatch — Links an order to a driver/vehicle assignment
+// ---------------------------------------------------------------------------
+model Dispatch {
+  id             String         @id @default(uuid())
+  organizationId String
+  orderId        String         @unique
+  driverId       String
+  vehicleId      String
+  createdById    String
+  status         DispatchStatus @default(PENDING)
+  notes          String?
+  assignedAt     DateTime       @default(now())
+  startedAt      DateTime?
+  completedAt    DateTime?
+  cancelledAt    DateTime?
+  cancelReason   String?
+  aiAssisted     Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  order          Order        @relation(fields: [orderId], references: [id])
+  driver         Driver       @relation(fields: [driverId], references: [id])
+  vehicle        Vehicle      @relation(fields: [vehicleId], references: [id])
+  createdBy      User         @relation("DispatchCreatedBy", fields: [createdById], references: [id])
+  route          Route?
+
+  @@index([organizationId])
+  @@index([driverId])
+  @@index([vehicleId])
+  @@index([status])
+  @@map("dispatches")
+}
+
+// ---------------------------------------------------------------------------
+// Route — Planned/active route for a dispatch
+// ---------------------------------------------------------------------------
+model Route {
+  id             String      @id @default(uuid())
+  organizationId String
+  dispatchId     String      @unique
+  status         RouteStatus @default(PLANNED)
+  
+  // GeoJSON LineString stored as JSON
+  // In production, use PostGIS geometry type with raw SQL
+  geometryJson   Json?       // GeoJSON LineString of the route
+  
+  distanceKm     Float?
+  durationMin    Int?
+  
+  startLatitude  Float
+  startLongitude Float
+  endLatitude    Float
+  endLongitude   Float
+  
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  dispatch       Dispatch     @relation(fields: [dispatchId], references: [id])
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("routes")
+}
+
+// ---------------------------------------------------------------------------
+// VehicleLocation — GPS location history
+// ---------------------------------------------------------------------------
+model VehicleLocation {
+  id          String   @id @default(uuid())
+  vehicleId   String
+  driverId    String?
+  latitude    Float
+  longitude   Float
+  speed       Float?   // km/h
+  heading     Float?   // degrees 0-360
+  accuracy    Float?   // meters
+  altitude    Float?   // meters
+  isSimulated Boolean  @default(false)  // Distinguish real GPS from simulation
+  recordedAt  DateTime @default(now())
+
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id])
+  driver      Driver?  @relation(fields: [driverId], references: [id])
+
+  @@index([vehicleId])
+  @@index([driverId])
+  @@index([recordedAt])
+  @@map("vehicle_locations")
+}
+
+// ---------------------------------------------------------------------------
+// Notification — In-app notifications for users
+// ---------------------------------------------------------------------------
+model Notification {
+  id             String           @id @default(uuid())
+  organizationId String
+  type           NotificationType @default(INFO)
+  title          String
+  message        String
+  isRead         Boolean          @default(false)
+  relatedEntity  String?          // e.g. "order:uuid", "dispatch:uuid"
+  createdAt      DateTime         @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// AuditLog — Immutable audit trail for all significant actions
+// ---------------------------------------------------------------------------
+model AuditLog {
+  id             String      @id @default(uuid())
+  organizationId String
+  userId         String?
+  action         AuditAction
+  entityType     String      // e.g. "Order", "Dispatch", "Driver"
+  entityId       String?
+  oldData        Json?       // Snapshot before change
+  newData        Json?       // Snapshot after change
+  metadata       Json?       // Extra context (IP, user agent, AI context, etc.)
+  createdAt      DateTime    @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  user           User?        @relation("AuditLogUser", fields: [userId], references: [id])
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

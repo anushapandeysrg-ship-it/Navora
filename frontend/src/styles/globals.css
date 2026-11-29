@@ -1,0 +1,152 @@
+/* =============================================================================
+   NAVORA — Global CSS
+   
+   Import order:
+   1. Google Fonts (Plus Jakarta Sans + Inter)
+   2. Tailwind directives
+   3. Global base styles
+   4. Custom utility classes
+   ============================================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   Base styles
+   --------------------------------------------------------------------------- */
+@layer base {
+  :root {
+    /* Design tokens as CSS custom properties */
+    --color-bg-base: #F3E5D5;
+    --color-bg-surface: #FFF9F3;
+    --color-wine-brown: #713C42;
+    --color-espresso: #46332F;
+    --color-blush-pink: #E8A0AE;
+    --color-rose-red: #D95F76;
+    --color-terracotta: #E98952;
+    --color-golden: #F2BD59;
+    --color-border: #E7D5C8;
+    --color-muted: #927C73;
+    --color-success: #66856B;
+    --color-warning: #D99A3C;
+    --color-error: #C84D55;
+
+    --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 20px;
+
+    --shadow-sm: 0 1px 3px rgba(70, 51, 47, 0.08);
+    --shadow-md: 0 4px 12px rgba(70, 51, 47, 0.10);
+    --shadow-lg: 0 8px 24px rgba(70, 51, 47, 0.12);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    font-family: var(--font-body);
+    color: var(--color-espresso);
+    background-color: var(--color-bg-base);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    color: var(--color-espresso);
+    line-height: 1.25;
+  }
+
+  /* Focus rings — accessible but styled */
+  *:focus-visible {
+    outline: 2px solid var(--color-rose-red);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* Leaflet map z-index fix */
+  .leaflet-pane,
+  .leaflet-tile,
+  .leaflet-marker-icon,
+  .leaflet-marker-shadow,
+  .leaflet-tile-pane,
+  .leaflet-overlay-pane,
+  .leaflet-shadow-pane,
+  .leaflet-marker-pane,
+  .leaflet-tooltip-pane,
+  .leaflet-popup-pane {
+    z-index: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Component utilities
+   --------------------------------------------------------------------------- */
+@layer components {
+  /* Card — base surface */
+  .navora-card {
+    @apply bg-[#FFF9F3] rounded-[14px] border border-[#E7D5C8];
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Skeleton loader animation */
+  .skeleton {
+    @apply bg-[#E7D5C8] rounded animate-pulse;
+  }
+
+  /* Status badge base */
+  .status-badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  /* Sidebar nav item */
+  .nav-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150;
+  }
+
+  .nav-item-active {
+    @apply bg-[#E8A0AE]/20 text-white;
+  }
+
+  .nav-item-inactive {
+    @apply text-[#E7D5C8] hover:bg-white/10 hover:text-white;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Scrollbar styling (webkit)
+   --------------------------------------------------------------------------- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-base);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-muted);
+}
