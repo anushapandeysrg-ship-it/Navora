@@ -2,10 +2,11 @@
 // pages/DashboardPage.tsx — Operations Overview Dashboard
 //
 // KPIs, fleet map preview, recent orders, alerts, analytics charts.
-// Data is fetched from the backend API, NOT hardcoded.
+// KPIs, charts and orders are demo data (services/dashboard.ts); alerts are live.
 // =============================================================================
 
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import {
   Truck, Package, Clock, CheckCircle2, AlertTriangle,
   TrendingUp, ArrowUpRight, ArrowDownRight, RefreshCw
@@ -13,68 +14,12 @@ import {
 import { healthApi } from '../services/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { colors } from '../styles/tokens';
-
-// ---------------------------------------------------------------------------
-// Demo data (Phase 1 — will connect to real API in Phase 3)
-// Clearly labelled as seed/demo data
-// ---------------------------------------------------------------------------
-const DEMO_KPIs = {
-  activeVehicles: { value: 4, total: 5, change: 0 },
-  pendingOrders: { value: 2, change: +1 },
-  inProgress: { value: 2, change: 0 },
-  completedToday: { value: 2, change: +33 },
-  delayed: { value: 1, change: -1 },
-};
-
-const DEMO_VOLUME = [
-  { day: 'Mon', delivered: 18, failed: 1 },
-  { day: 'Tue', delivered: 24, failed: 2 },
-  { day: 'Wed', delivered: 21, failed: 0 },
-  { day: 'Thu', delivered: 29, failed: 3 },
-  { day: 'Fri', delivered: 32, failed: 1 },
-  { day: 'Sat', delivered: 15, failed: 0 },
-  { day: 'Sun', delivered: 8,  failed: 0 },
-];
-
-const DEMO_ON_TIME = [
-  { hour: '08:00', rate: 100 },
-  { hour: '09:00', rate: 95 },
-  { hour: '10:00', rate: 92 },
-  { hour: '11:00', rate: 88 },
-  { hour: '12:00', rate: 94 },
-  { hour: '13:00', rate: 97 },
-  { hour: '14:00', rate: 91 },
-  { hour: '15:00', rate: 86 },
-];
-
-const DEMO_RECENT_ORDERS = [
-  { id: 'ORD-2024-001', customer: 'TechCorp Inc.', status: 'IN_TRANSIT', driver: 'Carlos M.', eta: '15 min' },
-  { id: 'ORD-2024-002', customer: 'Fresh Foods Co.', status: 'PENDING', driver: '—', eta: '—' },
-  { id: 'ORD-2024-003', customer: 'MedSupply Plus', status: 'PENDING', driver: '—', eta: '—', urgent: true },
-  { id: 'ORD-2024-004', customer: 'Sunrise Bakery', status: 'DELIVERED', driver: 'Marcus J.', eta: 'Done' },
-  { id: 'ORD-2024-005', customer: 'Luxe Retail Ltd.', status: 'ASSIGNED', driver: 'Priya S.', eta: '45 min' },
-];
-
-const DEMO_ALERTS = [
-  { id: 1, type: 'ALERT', title: 'ORD-2024-001 Delayed', msg: 'Running 25 min late — heavy traffic on US-101', time: '10 min ago' },
-  { id: 2, type: 'WARNING', title: 'Vehicle NAV-005 in Maintenance', msg: 'Isuzu NQR unavailable — 2 days downtime', time: '1 hr ago' },
-  { id: 3, type: 'INFO', title: 'Urgent Order Received', msg: 'ORD-2024-003 needs immediate dispatch', time: '32 min ago' },
-];
-
-const statusStyle: Record<string, string> = {
-  PENDING: 'bg-yellow-50 text-yellow-700',
-  ASSIGNED: 'bg-blue-50 text-blue-700',
-  IN_TRANSIT: 'bg-rose/10 text-rose',
-  DELIVERED: 'bg-green-50 text-status-success',
-  FAILED: 'bg-red-50 text-status-error',
-  CANCELLED: 'bg-gray-50 text-navora-muted',
-};
-
-const alertStyle: Record<string, { dot: string; border: string }> = {
-  ALERT: { dot: 'bg-status-error', border: 'border-status-error/20 bg-red-50' },
-  WARNING: { dot: 'bg-status-warning', border: 'border-golden/20 bg-amber-50' },
-  INFO: { dot: 'bg-blush', border: 'border-blush/20 bg-blush/5' },
-};
+import { useDashboard } from '../hooks/useDashboard';
+import { NotificationList } from '../components/notifications/NotificationList';
+import { StatusBadge } from '../components/ui/StatusBadge';
+import { Skeleton } from '../components/ui/Skeleton';
+import { ErrorState } from '../components/ui/ErrorState';
+import { EmptyState } from '../components/ui/EmptyState';
 
 export function DashboardPage() {
   // Backend health check — shows real connectivity status
@@ -84,14 +29,32 @@ export function DashboardPage() {
     refetchInterval: 30_000,
   });
 
+  const { data, isPending, isError, refetch } = useDashboard();
+
+  if (isPending) {
+    return (
+      <div className="space-y-6" aria-label="Loading dashboard">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+          {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-32" />)}
+        </div>
+        <Skeleton className="h-64" />
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+  if (isError) {
+    return <ErrorState title="Could not load the dashboard" onRetry={() => void refetch()} />;
+  }
+  const { kpis, volume, onTime, recentOrders } = data;
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Demo data notice */}
       <div className="flex items-center gap-2 bg-golden/10 border border-golden/30 rounded-lg px-4 py-2.5">
         <RefreshCw className="w-4 h-4 text-golden flex-shrink-0" />
         <p className="text-xs text-espresso">
-          <span className="font-semibold">Phase 1 — Demo Data:</span> KPIs and charts show seed data from the backend database.
-          Real-time data integration arrives in Phase 3.
+          <span className="font-semibold">Demo data:</span> KPIs, charts and orders are built-in sample figures.
+          Live data arrives in Phase 3. Alerts are live.
         </p>
         {!healthLoading && health && (
           <span className={`ml-auto text-xs font-medium px-2 py-0.5 rounded-full ${health.status === 'healthy' ? 'bg-green-100 text-status-success' : 'bg-red-100 text-status-error'}`}>
@@ -104,7 +67,7 @@ export function DashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <KpiCard
           label="Active Vehicles"
-          value={`${DEMO_KPIs.activeVehicles.value}/${DEMO_KPIs.activeVehicles.total}`}
+          value={`${kpis.activeVehicles}/${kpis.totalVehicles}`}
           icon={<Truck className="w-5 h-5 text-terracotta" />}
           iconBg="bg-terracotta/10"
           change={null}
@@ -112,36 +75,36 @@ export function DashboardPage() {
         />
         <KpiCard
           label="Pending Orders"
-          value={DEMO_KPIs.pendingOrders.value}
+          value={kpis.pendingOrders}
           icon={<Package className="w-5 h-5 text-blush" />}
           iconBg="bg-blush/10"
-          change={DEMO_KPIs.pendingOrders.change}
+          change={null}
           suffix="needs dispatch"
         />
         <KpiCard
           label="In Progress"
-          value={DEMO_KPIs.inProgress.value}
+          value={kpis.inProgress}
           icon={<Clock className="w-5 h-5 text-rose" />}
           iconBg="bg-rose/10"
-          change={DEMO_KPIs.inProgress.change}
+          change={null}
           suffix="active routes"
         />
         <KpiCard
           label="Completed Today"
-          value={DEMO_KPIs.completedToday.value}
+          value={kpis.completedToday}
           icon={<CheckCircle2 className="w-5 h-5 text-status-success" />}
           iconBg="bg-green-100"
-          change={DEMO_KPIs.completedToday.change}
+          change={null}
           suffix="deliveries"
         />
         <KpiCard
           label="Delayed"
-          value={DEMO_KPIs.delayed.value}
+          value={kpis.delayed}
           icon={<AlertTriangle className="w-5 h-5 text-status-warning" />}
           iconBg="bg-yellow-100"
-          change={DEMO_KPIs.delayed.change}
+          change={null}
           suffix="needs attention"
-          danger={DEMO_KPIs.delayed.value > 0}
+          danger={kpis.delayed > 0}
         />
       </div>
 
@@ -160,7 +123,7 @@ export function DashboardPage() {
             </div>
           </div>
           <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={DEMO_VOLUME} barSize={18} barGap={4}>
+            <BarChart data={volume} barSize={18} barGap={4}>
               <CartesianGrid strokeDasharray="3 3" stroke={colors.border} vertical={false} />
               <XAxis dataKey="day" tick={{ fontSize: 12, fill: colors.mutedText }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 12, fill: colors.mutedText }} axisLine={false} tickLine={false} />
@@ -186,7 +149,7 @@ export function DashboardPage() {
             </span>
           </div>
           <ResponsiveContainer width="100%" height={150}>
-            <LineChart data={DEMO_ON_TIME}>
+            <LineChart data={onTime}>
               <CartesianGrid strokeDasharray="3 3" stroke={colors.border} vertical={false} />
               <XAxis dataKey="hour" tick={{ fontSize: 11, fill: colors.mutedText }} axisLine={false} tickLine={false} />
               <YAxis domain={[80, 100]} tick={{ fontSize: 11, fill: colors.mutedText }} axisLine={false} tickLine={false} />
@@ -205,7 +168,7 @@ export function DashboardPage() {
         <div className="xl:col-span-2 navora-card overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-navora-border">
             <h2 className="font-heading font-semibold text-espresso text-base">Recent Orders</h2>
-            <button className="text-xs text-rose hover:underline">View all →</button>
+            <Link to="/orders" className="text-xs text-rose hover:underline">View all →</Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -219,7 +182,10 @@ export function DashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-navora-border">
-                {DEMO_RECENT_ORDERS.map((order) => (
+                {recentOrders.length === 0 && (
+                  <tr><td colSpan={5}><EmptyState title="No recent orders" /></td></tr>
+                )}
+                {recentOrders.map((order) => (
                   <tr key={order.id} className="hover:bg-bg-base/50 transition-colors">
                     <td className="px-5 py-3.5">
                       <span className="font-medium text-espresso font-mono text-xs">{order.id}</span>
@@ -229,9 +195,7 @@ export function DashboardPage() {
                     </td>
                     <td className="px-5 py-3.5 text-espresso">{order.customer}</td>
                     <td className="px-5 py-3.5">
-                      <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${statusStyle[order.status] ?? 'bg-gray-50 text-navora-muted'}`}>
-                        {order.status.replace(/_/g, ' ')}
-                      </span>
+                      <StatusBadge status={order.status} />
                     </td>
                     <td className="px-5 py-3.5 text-navora-muted">{order.driver}</td>
                     <td className="px-5 py-3.5 text-navora-muted font-medium">{order.eta}</td>
@@ -242,26 +206,13 @@ export function DashboardPage() {
           </div>
         </div>
 
-        {/* Alerts */}
-        <div className="navora-card">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-navora-border">
+        {/* Alerts — live from the notifications API */}
+        <div className="navora-card overflow-hidden">
+          <div className="px-5 py-4 border-b border-navora-border">
             <h2 className="font-heading font-semibold text-espresso text-base">Alerts</h2>
-            <span className="text-xs bg-rose text-white px-2 py-0.5 rounded-full font-medium">3 new</span>
           </div>
-          <div className="p-4 space-y-3">
-            {DEMO_ALERTS.map((alert) => {
-              const style = alertStyle[alert.type];
-              return (
-                <div key={alert.id} className={`flex gap-3 p-3 rounded-lg border ${style?.border}`}>
-                  <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${style?.dot}`} />
-                  <div>
-                    <p className="text-sm font-semibold text-espresso leading-tight">{alert.title}</p>
-                    <p className="text-xs text-navora-muted mt-1 leading-relaxed">{alert.msg}</p>
-                    <p className="text-xs text-navora-muted/70 mt-1">{alert.time}</p>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="max-h-96 overflow-y-auto">
+            <NotificationList />
           </div>
         </div>
       </div>

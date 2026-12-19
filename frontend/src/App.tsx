@@ -10,6 +10,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LiveFleetPage } from './pages/LiveFleetPage';
+import { ProfilePage } from './pages/ProfilePage';
 import {
   OrdersPage,
   DispatchPage,
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="/analytics"   element={<AnalyticsPage />} />
             <Route path="/copilot"     element={<AICopilotPage />} />
             <Route path="/settings"    element={<SettingsPage />} />
+            <Route path="/profile"     element={<ProfilePage />} />
           </Route>
         </Route>
 

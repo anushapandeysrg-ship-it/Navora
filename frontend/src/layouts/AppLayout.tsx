@@ -13,13 +13,18 @@
 //   </div>
 // =============================================================================
 
-import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { useCallback, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { Sidebar } from '../components/layout/Sidebar';
 import { TopBar } from '../components/layout/TopBar';
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { pathname } = useLocation();
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+  useEscapeKey(sidebarOpen, closeSidebar);
 
   return (
     <div className="flex h-screen overflow-hidden bg-bg-base">
@@ -38,7 +43,10 @@ export function AppLayout() {
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <TopBar onMenuClick={() => setSidebarOpen(true)} />
         <main className="flex-1 overflow-y-auto p-6">
-          <Outlet />
+          {/* keyed by path so navigating away clears a page error */}
+          <ErrorBoundary key={pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

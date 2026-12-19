@@ -69,3 +69,19 @@ export interface ApiError {
   details?: unknown;
   code?: string;
 }
+
+export type NotificationType = 'INFO' | 'WARNING' | 'ALERT' | 'SUCCESS' | 'ERROR';
+
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationList {
+  items: Notification[];
+  unreadCount: number;
+}

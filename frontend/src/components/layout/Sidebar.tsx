@@ -38,7 +38,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         // Base: fixed on mobile, static on desktop
         'flex flex-col w-64 min-h-screen bg-wine z-30 transition-transform duration-300',
         'fixed lg:static lg:translate-x-0',
-        isOpen ? 'translate-x-0' : '-translate-x-full'
+        // invisible keeps the closed mobile drawer out of the tab order
+        isOpen ? 'translate-x-0' : '-translate-x-full invisible lg:visible'
       )}
     >
       {/* Logo */}
@@ -90,7 +91,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
       {/* Bottom: version info */}
       <div className="px-6 py-4 border-t border-white/10">
-        <p className="text-[11px] text-white/30">NAVORA v1.0.0 · Phase 1</p>
+        <p className="text-[11px] text-white/30">NAVORA v1.0.0 · Phase 2</p>
       </div>
     </aside>
   );
