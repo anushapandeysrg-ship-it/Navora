@@ -18,6 +18,9 @@ import { apiRouter } from './routes/index.js';
 
 export const app = express();
 
+// One reverse proxy in front in production, so rate limits see the real client IP
+if (env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
 // ---------------------------------------------------------------------------
 // Security middleware
 // ---------------------------------------------------------------------------

@@ -40,7 +40,11 @@ const envSchema = z.object({
 type Env = z.infer<typeof envSchema>;
 
 function validateEnv(): Env {
-  const result = envSchema.safeParse(process.env);
+  // Hosts such as Render assign the port through PORT
+  const result = envSchema.safeParse({
+    ...process.env,
+    BACKEND_PORT: process.env.PORT ?? process.env.BACKEND_PORT,
+  });
   
   if (!result.success) {
     console.error('❌ Invalid environment variables:');
