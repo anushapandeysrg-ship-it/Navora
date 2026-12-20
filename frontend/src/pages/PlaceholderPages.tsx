@@ -2,7 +2,7 @@
 // Shared placeholder pages — these will become full pages in Phase 3+
 // =============================================================================
 
-import { Bot, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { ComingSoonBadge } from '../components/ui/ComingSoonBadge';
 
 function PlaceholderPage({ title, description, icon: Icon, phase, features }: {
@@ -39,14 +39,6 @@ function PlaceholderPage({ title, description, icon: Icon, phase, features }: {
       </div>
     </div>
   );
-}
-
-export function AICopilotPage() {
-  return <PlaceholderPage
-    title="AI Copilot" icon={Bot} phase="Phase 5"
-    description="Conversational AI for fleet operations decisions"
-    features={['Natural language queries', 'Dispatch recommendations', 'Delay risk detection', 'Operational summaries', 'Action confirmation', 'Audit trail']}
-  />;
 }
 
 export function SettingsPage() {

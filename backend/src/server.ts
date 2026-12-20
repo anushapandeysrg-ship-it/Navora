@@ -8,7 +8,7 @@
 // - Graceful shutdown handles SIGTERM/SIGINT to close DB connections cleanly
 // =============================================================================
 
-import 'dotenv/config';
+import './config/loadEnv.js';
 import http from 'http';
 import { app } from './app.js';
 import { initializeSocket } from './sockets/index.js';

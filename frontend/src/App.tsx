@@ -15,10 +15,10 @@ import { VehiclesPage } from './pages/VehiclesPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { DispatchPage } from './pages/DispatchPage';
 import { RoutesPage } from './pages/RoutesPage';
+import { AICopilotPage } from './pages/AICopilotPage';
 import { LiveFleetPage } from './pages/LiveFleetPage';
 import { ProfilePage } from './pages/ProfilePage';
 import {
-  AICopilotPage,
   SettingsPage,
 } from './pages/PlaceholderPages';
 

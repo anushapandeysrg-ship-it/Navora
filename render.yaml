@@ -17,5 +17,9 @@ services:
         sync: false
       - key: CORS_ORIGIN
         sync: false
+      - key: AI_PROVIDER
+        value: google
+      - key: AI_API_KEY
+        sync: false
       - key: JWT_SECRET
         generateValue: true

@@ -40,7 +40,7 @@ export async function findCandidates(organizationId: string, orderId: string) {
   );
 }
 
-export async function assignOrder(organizationId: string, userId: string, orderId: string, driverId: string) {
+export async function assignOrder(organizationId: string, userId: string, orderId: string, driverId: string, aiAssisted = false) {
   const order = await findPendingOrder(organizationId, orderId);
   const candidate = (await findCandidates(organizationId, orderId)).find((c) => c.driverId === driverId);
   if (!candidate) throw taken();
@@ -69,7 +69,7 @@ export async function assignOrder(organizationId: string, userId: string, orderI
 
     const data = {
       driverId, vehicleId: vehicle.id, createdById: userId, status: 'ACTIVE' as const,
-      assignedAt: now, startedAt: now, completedAt: null, cancelledAt: null,
+      assignedAt: now, startedAt: now, aiAssisted, completedAt: null, cancelledAt: null,
     };
     // An order has one dispatch record; a retried order reuses it
     const dispatch = await tx.dispatch.upsert({

@@ -71,18 +71,18 @@
 
 ---
 
-## Phase 5 — AI Operations Copilot 🔜
+## Phase 5 — AI Operations Copilot ✅
 
 **Goal:** Conversational AI with controlled operational actions.
 
-- [ ] LLM API backend integration
-- [ ] Context retrieval from PostgreSQL (RAG pattern)
-- [ ] Conversational chat UI
-- [ ] Operational queries ("Which orders are delayed?")
-- [ ] Dispatch recommendations with explanation
-- [ ] AI-suggested actions require manager confirmation
-- [ ] All AI-executed actions recorded in AuditLog
-- [ ] Tool/function calling for controlled operations
+- [x] LLM API backend integration
+- [x] Context retrieval from PostgreSQL (tool calls, no vector store)
+- [x] Conversational chat UI
+- [x] Operational queries ("Which orders are delayed?")
+- [x] Dispatch recommendations with explanation
+- [x] AI-suggested actions require manager confirmation
+- [x] All AI-executed actions recorded in AuditLog
+- [x] Tool/function calling for controlled operations
 
 ---
 
