@@ -90,7 +90,7 @@ async function main() {
     {
       firstName: 'Ramesh', lastName: 'Gowda', email: 'ramesh.g@navorademo.com',
       phone: '+91 90000 00201', licenseNumber: 'KA01 20190001234',
-      status: DriverStatus.ON_DELIVERY, rating: 4.9, totalDeliveries: 847, onTimeDeliveries: 823,
+      status: DriverStatus.AVAILABLE, rating: 4.9, totalDeliveries: 847, onTimeDeliveries: 823,
     },
     {
       firstName: 'Priya', lastName: 'Nair', email: 'priya.n@navorademo.com',
@@ -100,7 +100,7 @@ async function main() {
     {
       firstName: 'Imran', lastName: 'Khan', email: 'imran.k@navorademo.com',
       phone: '+91 90000 00203', licenseNumber: 'KA01 20190003234',
-      status: DriverStatus.ON_DELIVERY, rating: 4.6, totalDeliveries: 512, onTimeDeliveries: 476,
+      status: DriverStatus.AVAILABLE, rating: 4.6, totalDeliveries: 512, onTimeDeliveries: 476,
     },
     {
       firstName: 'Lakshmi', lastName: 'Shetty', email: 'lakshmi.s@navorademo.com',
@@ -188,7 +188,7 @@ async function main() {
   // ---------------------------------------------------------------------------
   const ordersData = [
     {
-      orderNumber: 'ORD-2024-001', status: OrderStatus.IN_TRANSIT, priority: OrderPriority.HIGH,
+      orderNumber: 'ORD-2024-001', status: OrderStatus.PENDING, priority: OrderPriority.HIGH,
       customerName: 'Kaveri Tech Solutions', customerPhone: '+91 90000 00301',
       pickupAddress: 'MG Road, Bengaluru', pickupLatitude: 12.9756, pickupLongitude: 77.605,
       deliveryAddress: 'ITPL Main Road, Whitefield, Bengaluru', deliveryLatitude: 12.9855, deliveryLongitude: 77.7363,
@@ -218,7 +218,7 @@ async function main() {
       actualDuration: 42, actualDistance: 3.2,
     },
     {
-      orderNumber: 'ORD-2024-005', status: OrderStatus.ASSIGNED, priority: OrderPriority.HIGH,
+      orderNumber: 'ORD-2024-005', status: OrderStatus.PENDING, priority: OrderPriority.HIGH,
       customerName: 'Mysore Silk Emporium', customerPhone: '+91 90000 00305',
       pickupAddress: 'Commercial Street, Bengaluru', pickupLatitude: 12.9822, pickupLongitude: 77.6083,
       deliveryAddress: '100 Feet Road, Indiranagar, Bengaluru', deliveryLatitude: 12.9719, deliveryLongitude: 77.6412,
@@ -277,14 +277,6 @@ async function main() {
   if (existingNotifications === 0) {
     await prisma.notification.createMany({
       data: [
-        {
-          organizationId: org.id,
-          type: 'ALERT',
-          title: 'ORD-2024-001 Delayed',
-          message: 'Order ORD-2024-001 is running 25 minutes late. Driver Ramesh is stuck in Outer Ring Road traffic.',
-          relatedEntity: 'order:ORD-2024-001',
-          isRead: false,
-        },
         {
           organizationId: org.id,
           type: 'WARNING',

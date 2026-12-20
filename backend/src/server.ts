@@ -12,6 +12,7 @@ import 'dotenv/config';
 import http from 'http';
 import { app } from './app.js';
 import { initializeSocket } from './sockets/index.js';
+import { startSimulator } from './services/fleetService.js';
 import { logger } from './utils/logger.js';
 import { env } from './config/env.js';
 import { prisma } from './config/database.js';
@@ -29,6 +30,7 @@ async function startServer(): Promise<void> {
 
     // Attach Socket.IO to the HTTP server
     initializeSocket(httpServer);
+    const simulator = startSimulator();
 
     // Start listening
     httpServer.listen(PORT, () => {
@@ -43,6 +45,7 @@ async function startServer(): Promise<void> {
     // ---------------------------------------------------------------------------
     const shutdown = async (signal: string) => {
       logger.info(`${signal} received — shutting down gracefully`);
+      clearInterval(simulator);
       httpServer.close(async () => {
         await prisma.$disconnect();
         logger.info('Database connection closed');

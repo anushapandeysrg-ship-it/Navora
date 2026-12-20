@@ -7,6 +7,7 @@ import { healthRouter } from './health.js';
 import { authRouter } from './auth.js';
 import { notificationsRouter } from './notifications.js';
 import { dashboardRouter } from './dashboard.js';
+import { dispatchesRouter } from './dispatches.js';
 import { ordersRouter } from './orders.js';
 import { vehiclesRouter } from './vehicles.js';
 import { driversRouter } from './drivers.js';
@@ -20,6 +21,7 @@ apiRouter.use('/auth', authRouter);
 // Protected routes (each router applies authenticate itself)
 apiRouter.use('/notifications', notificationsRouter);
 apiRouter.use('/dashboard', dashboardRouter);
+apiRouter.use('/dispatches', dispatchesRouter);
 apiRouter.use('/orders', ordersRouter);
 apiRouter.use('/vehicles', vehiclesRouter);
 apiRouter.use('/drivers', driversRouter);

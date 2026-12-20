@@ -4,6 +4,7 @@ import { AuditAction, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { requireRoles } from '../middleware/authenticate.js';
+import { AppError } from '../middleware/errorHandler.js';
 import { sendSuccess } from './response.js';
 
 export const canManage = requireRoles('ADMIN', 'OPERATIONS_MANAGER');
@@ -42,6 +43,13 @@ export const optionalText = z
   .max(500)
   .nullish()
   .transform((v) => (v === '' ? null : v));
+
+/** Blocks changes to a driver or vehicle that is out on a delivery. */
+export async function assertIdle(where: { driverId: string } | { vehicleId: string }) {
+  if (await prisma.dispatch.findFirst({ where: { ...where, status: 'ACTIVE' } })) {
+    throw new AppError('This is on an active delivery. Finish or fail the order first.', 409, 'ON_DELIVERY');
+  }
+}
 
 export function audit(
   req: Request,

@@ -6,9 +6,9 @@ import type { Order, OrderPriority, OrderStatus } from '../types';
 
 const PRIORITIES: OrderPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
 const STATUSES: OrderStatus[] = ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'FAILED', 'CANCELLED'];
-// Mirrors TRANSITIONS in backend/src/routes/orders.ts
+// Mirrors TRANSITIONS in backend/src/routes/orders.ts. Assigning happens on the Dispatch page.
 const NEXT: Record<OrderStatus, OrderStatus[]> = {
-  PENDING: ['ASSIGNED', 'CANCELLED'],
+  PENDING: ['CANCELLED'],
   ASSIGNED: ['PICKED_UP', 'PENDING', 'CANCELLED'],
   PICKED_UP: ['IN_TRANSIT', 'FAILED'],
   IN_TRANSIT: ['DELIVERED', 'FAILED'],

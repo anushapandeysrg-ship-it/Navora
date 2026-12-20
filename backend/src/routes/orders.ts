@@ -5,14 +5,15 @@ import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { syncDispatch } from '../services/dispatchService.js';
 import { audit, canOperate, contains, handle, listQuery, optionalText, page } from '../utils/crud.js';
 
 export const ordersRouter = Router();
 ordersRouter.use(authenticate);
 
-/** Manual status changes. Driver and vehicle assignment arrives with dispatch (Phase 4). */
+/** Manual status changes. Assigning a driver goes through POST /dispatches. */
 export const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  PENDING: ['ASSIGNED', 'CANCELLED'],
+  PENDING: ['CANCELLED'],
   ASSIGNED: ['PICKED_UP', 'PENDING', 'CANCELLED'],
   PICKED_UP: ['IN_TRANSIT', 'FAILED'],
   IN_TRANSIT: ['DELIVERED', 'FAILED'],
@@ -116,6 +117,7 @@ ordersRouter.patch('/:id/status', canOperate, handle(async (req) => {
       ...(status === 'DELIVERED' && { deliveredAt: new Date() }),
     },
   });
+  await syncDispatch(req.user!.organizationId, current.id, status);
   await audit(req, 'ORDER_STATUS_CHANGE', 'Order', current.id, { from: current.status, to: status });
   return order;
 }));

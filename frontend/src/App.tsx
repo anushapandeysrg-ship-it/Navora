@@ -13,11 +13,11 @@ import { OrdersPage } from './pages/OrdersPage';
 import { DriversPage } from './pages/DriversPage';
 import { VehiclesPage } from './pages/VehiclesPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
+import { DispatchPage } from './pages/DispatchPage';
+import { RoutesPage } from './pages/RoutesPage';
 import { LiveFleetPage } from './pages/LiveFleetPage';
 import { ProfilePage } from './pages/ProfilePage';
 import {
-  DispatchPage,
-  RoutesPage,
   AICopilotPage,
   SettingsPage,
 } from './pages/PlaceholderPages';

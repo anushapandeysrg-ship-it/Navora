@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { audit, canManage, contains, handle, listQuery, page } from '../utils/crud.js';
+import { assertIdle, audit, canManage, contains, handle, listQuery, page } from '../utils/crud.js';
 
 export const vehiclesRouter = Router();
 vehiclesRouter.use(authenticate);
@@ -85,6 +85,8 @@ vehiclesRouter.patch('/:id', canManage, handle(async (req) => {
   const data = body.partial().parse(req.body);
   const { organizationId } = req.user!;
   const current = await findVehicle(organizationId, req.params.id as string);
+  const reassigned = data.driverId !== undefined && data.driverId !== current.driverId;
+  if (reassigned || data.status === 'IN_MAINTENANCE') await assertIdle({ vehicleId: current.id });
   if (data.driverId) await checkDriver(organizationId, data.driverId, current.id);
   const driverId = data.driverId === undefined ? current.driverId : data.driverId;
   const vehicle = await prisma.vehicle.update({
@@ -97,6 +99,7 @@ vehiclesRouter.patch('/:id', canManage, handle(async (req) => {
 
 vehiclesRouter.delete('/:id', canManage, handle(async (req) => {
   const { id } = await findVehicle(req.user!.organizationId, req.params.id as string);
+  await assertIdle({ vehicleId: id });
   await prisma.vehicle.update({
     where: { id },
     data: { isActive: false, status: 'RETIRED', driverId: null },

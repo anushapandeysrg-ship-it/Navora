@@ -34,6 +34,8 @@ const envSchema = z.object({
   AI_MAX_TOKENS: z.coerce.number().optional(),
   
   // Routing
+  // How much faster than real time simulated vehicles move; 0 stops them
+  SIM_SPEEDUP: z.coerce.number().min(0).default(10),
   OSRM_BASE_URL: z.string().default('http://router.project-osrm.org'),
 });
 

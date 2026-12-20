@@ -56,18 +56,18 @@
 
 **Goal:** Live fleet map with GPS simulation and dispatch engine.
 
-- [ ] GPS simulation service (broadcasts every 5s)
-- [ ] Socket.IO integration (vehicle:location events)
-- [ ] Leaflet map with real vehicle markers
-- [ ] Route visualization on map
-- [ ] OSRM route calculation integration
-- [ ] Dispatch assignment algorithm
-  - [ ] Driver availability check
-  - [ ] Vehicle capacity constraints
-  - [ ] Proximity scoring
-- [ ] Dispatch page with assignment UI
-- [ ] ETA calculation
-- [ ] Delayed delivery detection
+- [x] GPS simulation service (broadcasts every 3s)
+- [x] Socket.IO integration (vehicle:location events)
+- [x] Leaflet map with real vehicle markers
+- [x] Route visualization on map
+- [x] OSRM route calculation integration
+- [x] Dispatch assignment algorithm
+  - [x] Driver availability check
+  - [x] Vehicle capacity constraints
+  - [x] Proximity scoring
+- [x] Dispatch page with assignment UI
+- [x] ETA calculation
+- [x] Delayed delivery detection
 
 ---
 

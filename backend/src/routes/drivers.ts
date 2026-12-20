@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { audit, canManage, canOperate, contains, handle, listQuery, page } from '../utils/crud.js';
+import { assertIdle, audit, canManage, canOperate, contains, handle, listQuery, page } from '../utils/crud.js';
 
 export const driversRouter = Router();
 driversRouter.use(authenticate);
@@ -69,6 +69,7 @@ driversRouter.patch('/:id', canManage, handle(async (req) => {
 driversRouter.patch('/:id/status', canOperate, handle(async (req) => {
   const data = statusBody.parse(req.body);
   const { id } = await findDriver(req.user!.organizationId, req.params.id as string);
+  await assertIdle({ driverId: id });
   const driver = await prisma.driver.update({ where: { id }, data });
   await audit(req, 'DRIVER_STATUS_CHANGE', 'Driver', id, data);
   return driver;
@@ -77,6 +78,7 @@ driversRouter.patch('/:id/status', canOperate, handle(async (req) => {
 // Soft delete: history is kept, and the driver's vehicle is released.
 driversRouter.delete('/:id', canManage, handle(async (req) => {
   const { id } = await findDriver(req.user!.organizationId, req.params.id as string);
+  await assertIdle({ driverId: id });
   await prisma.$transaction([
     prisma.vehicle.updateMany({ where: { driverId: id, status: 'ASSIGNED' }, data: { status: 'ACTIVE' } }),
     prisma.vehicle.updateMany({ where: { driverId: id }, data: { driverId: null } }),

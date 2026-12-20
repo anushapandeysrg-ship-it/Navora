@@ -32,8 +32,8 @@ describe('OrdersPage', () => {
   it('lists orders and sends a status change', async () => {
     const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({});
     setup();
-    await userEvent.selectOptions(await screen.findByLabelText('Change status'), 'ASSIGNED');
-    expect(patch).toHaveBeenCalledWith('/orders/o1/status', { status: 'ASSIGNED' });
+    await userEvent.selectOptions(await screen.findByLabelText('Change status'), 'CANCELLED');
+    expect(patch).toHaveBeenCalledWith('/orders/o1/status', { status: 'CANCELLED' });
   });
 
   it('keeps the dialog open and shows the server error', async () => {

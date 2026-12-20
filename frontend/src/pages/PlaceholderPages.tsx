@@ -2,7 +2,7 @@
 // Shared placeholder pages — these will become full pages in Phase 3+
 // =============================================================================
 
-import { Zap, Route, Bot, Settings } from 'lucide-react';
+import { Bot, Settings } from 'lucide-react';
 import { ComingSoonBadge } from '../components/ui/ComingSoonBadge';
 
 function PlaceholderPage({ title, description, icon: Icon, phase, features }: {
@@ -39,22 +39,6 @@ function PlaceholderPage({ title, description, icon: Icon, phase, features }: {
       </div>
     </div>
   );
-}
-
-export function DispatchPage() {
-  return <PlaceholderPage
-    title="Dispatch" icon={Zap} phase="Phase 4"
-    description="Assign orders to drivers and vehicles intelligently"
-    features={['AI-assisted matching', 'Manual assignment', 'Capacity constraints', 'Route optimization', 'Driver availability', 'Conflict detection']}
-  />;
-}
-
-export function RoutesPage() {
-  return <PlaceholderPage
-    title="Routes" icon={Route} phase="Phase 4"
-    description="Plan, visualize, and optimize delivery routes"
-    features={['Route planning', 'OSRM integration', 'Turn-by-turn directions', 'Traffic awareness', 'Multi-stop routes', 'Route history']}
-  />;
 }
 
 export function AICopilotPage() {
