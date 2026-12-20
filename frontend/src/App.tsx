@@ -9,15 +9,15 @@ import { AppLayout } from './layouts/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { OrdersPage } from './pages/OrdersPage';
+import { DriversPage } from './pages/DriversPage';
+import { VehiclesPage } from './pages/VehiclesPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 import { LiveFleetPage } from './pages/LiveFleetPage';
 import { ProfilePage } from './pages/ProfilePage';
 import {
-  OrdersPage,
   DispatchPage,
-  DriversPage,
-  VehiclesPage,
   RoutesPage,
-  AnalyticsPage,
   AICopilotPage,
   SettingsPage,
 } from './pages/PlaceholderPages';

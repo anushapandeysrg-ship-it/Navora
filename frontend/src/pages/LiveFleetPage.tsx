@@ -6,10 +6,10 @@ import { MapPin, Truck, Navigation } from 'lucide-react';
 import { ComingSoonBadge } from '../components/ui/ComingSoonBadge';
 
 const DEMO_VEHICLES = [
-  { id: 'NAV-001', driver: 'Carlos Mendez', status: 'ON_DELIVERY', lat: 37.7749, lng: -122.4194, order: 'ORD-2024-001' },
-  { id: 'NAV-002', driver: 'Priya Sharma',  status: 'AVAILABLE',   lat: 37.7847, lng: -122.4089, order: null },
-  { id: 'NAV-003', driver: 'Marcus Johnson', status: 'ON_DELIVERY', lat: 37.7681, lng: -122.4475, order: 'ORD-2024-005' },
-  { id: 'NAV-004', driver: 'Aisha Okonkwo', status: 'AVAILABLE',   lat: 37.7955, lng: -122.3937, order: null },
+  { id: 'KA-01-AB-1001', driver: 'Ramesh Gowda', status: 'ON_DELIVERY', lat: 12.9756, lng: 77.605, order: 'ORD-2024-001' },
+  { id: 'KA-05-CD-2002', driver: 'Priya Nair',  status: 'AVAILABLE',   lat: 12.9352, lng: 77.6245, order: null },
+  { id: 'KA-03-EF-3003', driver: 'Imran Khan', status: 'ON_DELIVERY', lat: 12.9784, lng: 77.6408, order: 'ORD-2024-005' },
+  { id: 'KA-41-GH-4004', driver: 'Lakshmi Shetty', status: 'AVAILABLE',   lat: 12.925, lng: 77.5938, order: null },
 ];
 
 const statusColor: Record<string, string> = {

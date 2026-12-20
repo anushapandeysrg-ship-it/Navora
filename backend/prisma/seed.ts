@@ -22,8 +22,8 @@ async function main() {
     create: {
       name: 'Navora Demo Logistics',
       slug: 'navora-demo',
-      address: '123 Fleet Street, San Francisco, CA 94105',
-      phone: '+1-415-555-0100',
+      address: '100 Feet Road, Indiranagar, Bengaluru 560038',
+      phone: '+91 80 4000 0100',
       email: 'ops@navorademo.com',
     },
   });
@@ -46,8 +46,8 @@ async function main() {
       organizationId: org.id,
       email: 'admin@navorademo.com',
       passwordHash,
-      firstName: 'Alex',
-      lastName: 'Morgan',
+      firstName: 'Arjun',
+      lastName: 'Mehta',
       role: 'ADMIN',
       status: 'ACTIVE',
     },
@@ -60,8 +60,8 @@ async function main() {
       organizationId: org.id,
       email: 'manager@navorademo.com',
       passwordHash,
-      firstName: 'Jordan',
-      lastName: 'Lee',
+      firstName: 'Kavya',
+      lastName: 'Rao',
       role: 'OPERATIONS_MANAGER',
       status: 'ACTIVE',
     },
@@ -74,8 +74,8 @@ async function main() {
       organizationId: org.id,
       email: 'dispatcher@navorademo.com',
       passwordHash,
-      firstName: 'Sam',
-      lastName: 'Rivera',
+      firstName: 'Rohan',
+      lastName: 'Iyer',
       role: 'DISPATCHER',
       status: 'ACTIVE',
     },
@@ -88,28 +88,28 @@ async function main() {
   // ---------------------------------------------------------------------------
   const driversData = [
     {
-      firstName: 'Carlos', lastName: 'Mendez', email: 'carlos.m@navorademo.com',
-      phone: '+1-415-555-0201', licenseNumber: 'CA-DL-001234',
+      firstName: 'Ramesh', lastName: 'Gowda', email: 'ramesh.g@navorademo.com',
+      phone: '+91 90000 00201', licenseNumber: 'KA01 20190001234',
       status: DriverStatus.ON_DELIVERY, rating: 4.9, totalDeliveries: 847, onTimeDeliveries: 823,
     },
     {
-      firstName: 'Priya', lastName: 'Sharma', email: 'priya.s@navorademo.com',
-      phone: '+1-415-555-0202', licenseNumber: 'CA-DL-002345',
+      firstName: 'Priya', lastName: 'Nair', email: 'priya.n@navorademo.com',
+      phone: '+91 90000 00202', licenseNumber: 'KA01 20190002234',
       status: DriverStatus.AVAILABLE, rating: 4.7, totalDeliveries: 623, onTimeDeliveries: 589,
     },
     {
-      firstName: 'Marcus', lastName: 'Johnson', email: 'marcus.j@navorademo.com',
-      phone: '+1-415-555-0203', licenseNumber: 'CA-DL-003456',
+      firstName: 'Imran', lastName: 'Khan', email: 'imran.k@navorademo.com',
+      phone: '+91 90000 00203', licenseNumber: 'KA01 20190003234',
       status: DriverStatus.ON_DELIVERY, rating: 4.6, totalDeliveries: 512, onTimeDeliveries: 476,
     },
     {
-      firstName: 'Aisha', lastName: 'Okonkwo', email: 'aisha.o@navorademo.com',
-      phone: '+1-415-555-0204', licenseNumber: 'CA-DL-004567',
+      firstName: 'Lakshmi', lastName: 'Shetty', email: 'lakshmi.s@navorademo.com',
+      phone: '+91 90000 00204', licenseNumber: 'KA01 20190004234',
       status: DriverStatus.AVAILABLE, rating: 4.8, totalDeliveries: 391, onTimeDeliveries: 374,
     },
     {
-      firstName: 'David', lastName: 'Chen', email: 'david.c@navorademo.com',
-      phone: '+1-415-555-0205', licenseNumber: 'CA-DL-005678',
+      firstName: 'Suresh', lastName: 'Kumar', email: 'suresh.k@navorademo.com',
+      phone: '+91 90000 00205', licenseNumber: 'KA01 20190005234',
       status: DriverStatus.OFF_DUTY, rating: 4.5, totalDeliveries: 289, onTimeDeliveries: 265,
     },
   ];
@@ -130,35 +130,35 @@ async function main() {
   // ---------------------------------------------------------------------------
   const vehiclesData = [
     {
-      plateNumber: 'NAV-001', make: 'Ford', model: 'Transit', year: 2022,
+      plateNumber: 'KA-01-AB-1001', make: 'Tata', model: 'Winger Cargo', year: 2022,
       type: VehicleType.VAN, status: VehicleStatus.ASSIGNED, capacityKg: 1000,
       color: 'White', fuelType: 'Diesel',
-      currentLatitude: 37.7749, currentLongitude: -122.4194, // San Francisco
+      currentLatitude: 12.9756, currentLongitude: 77.605, // MG Road
       driverIndex: 0,
     },
     {
-      plateNumber: 'NAV-002', make: 'Toyota', model: 'Prius', year: 2023,
+      plateNumber: 'KA-05-CD-2002', make: 'Maruti Suzuki', model: 'Eeco', year: 2023,
       type: VehicleType.CAR, status: VehicleStatus.ACTIVE, capacityKg: 100,
-      color: 'Silver', fuelType: 'Hybrid',
-      currentLatitude: 37.7847, currentLongitude: -122.4089,
+      color: 'Silver', fuelType: 'CNG',
+      currentLatitude: 12.9352, currentLongitude: 77.6245,
       driverIndex: 1,
     },
     {
-      plateNumber: 'NAV-003', make: 'Mercedes', model: 'Sprinter', year: 2021,
+      plateNumber: 'KA-03-EF-3003', make: 'Mahindra', model: 'Supro', year: 2021,
       type: VehicleType.VAN, status: VehicleStatus.ASSIGNED, capacityKg: 1500,
       color: 'Black', fuelType: 'Diesel',
-      currentLatitude: 37.7681, currentLongitude: -122.4475,
+      currentLatitude: 12.9784, currentLongitude: 77.6408,
       driverIndex: 2,
     },
     {
-      plateNumber: 'NAV-004', make: 'Honda', model: 'CB500', year: 2023,
+      plateNumber: 'KA-41-GH-4004', make: 'Bajaj', model: 'Pulsar 150', year: 2023,
       type: VehicleType.MOTORCYCLE, status: VehicleStatus.ACTIVE, capacityKg: 50,
       color: 'Red', fuelType: 'Petrol',
-      currentLatitude: 37.7955, currentLongitude: -122.3937,
+      currentLatitude: 12.925, currentLongitude: 77.5938,
       driverIndex: 3,
     },
     {
-      plateNumber: 'NAV-005', make: 'Isuzu', model: 'NQR', year: 2020,
+      plateNumber: 'KA-51-JK-5005', make: 'Ashok Leyland', model: 'Ecomet 1215', year: 2020,
       type: VehicleType.TRUCK, status: VehicleStatus.IN_MAINTENANCE, capacityKg: 5000,
       color: 'Blue', fuelType: 'Diesel',
       currentLatitude: null, currentLongitude: null,
@@ -189,46 +189,46 @@ async function main() {
   const ordersData = [
     {
       orderNumber: 'ORD-2024-001', status: OrderStatus.IN_TRANSIT, priority: OrderPriority.HIGH,
-      customerName: 'TechCorp Inc.', customerPhone: '+1-415-555-0301',
-      pickupAddress: '100 Mission St, San Francisco, CA', pickupLatitude: 37.7879, pickupLongitude: -122.3977,
-      deliveryAddress: '500 Howard St, San Francisco, CA', deliveryLatitude: 37.7869, deliveryLongitude: -122.3932,
+      customerName: 'Kaveri Tech Solutions', customerPhone: '+91 90000 00301',
+      pickupAddress: 'MG Road, Bengaluru', pickupLatitude: 12.9756, pickupLongitude: 77.605,
+      deliveryAddress: 'ITPL Main Road, Whitefield, Bengaluru', deliveryLatitude: 12.9855, deliveryLongitude: 77.7363,
       weightKg: 25.5, scheduledAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
     },
     {
       orderNumber: 'ORD-2024-002', status: OrderStatus.PENDING, priority: OrderPriority.NORMAL,
-      customerName: 'Fresh Foods Co.', customerPhone: '+1-415-555-0302',
-      pickupAddress: '200 Market St, San Francisco, CA', pickupLatitude: 37.7937, pickupLongitude: -122.3965,
-      deliveryAddress: '800 Brannan St, San Francisco, CA', deliveryLatitude: 37.7726, deliveryLongitude: -122.4042,
+      customerName: 'Namma Fresh Mart', customerPhone: '+91 90000 00302',
+      pickupAddress: 'KR Market, Bengaluru', pickupLatitude: 12.9634, pickupLongitude: 77.5773,
+      deliveryAddress: '80 Feet Road, Koramangala, Bengaluru', deliveryLatitude: 12.9352, deliveryLongitude: 77.6245,
       weightKg: 12.0, scheduledAt: new Date(Date.now() + 1 * 60 * 60 * 1000),
     },
     {
       orderNumber: 'ORD-2024-003', status: OrderStatus.PENDING, priority: OrderPriority.URGENT,
-      customerName: 'MedSupply Plus', customerPhone: '+1-415-555-0303',
-      pickupAddress: '50 Fremont St, San Francisco, CA', pickupLatitude: 37.7899, pickupLongitude: -122.3985,
-      deliveryAddress: '1200 Valencia St, San Francisco, CA', deliveryLatitude: 37.7568, deliveryLongitude: -122.4206,
+      customerName: 'Arogya Medical Supplies', customerPhone: '+91 90000 00303',
+      pickupAddress: 'Victoria Road, Bengaluru', pickupLatitude: 12.9667, pickupLongitude: 77.6082,
+      deliveryAddress: '27th Main, HSR Layout, Bengaluru', deliveryLatitude: 12.9116, deliveryLongitude: 77.6474,
       weightKg: 5.0, scheduledAt: new Date(Date.now() + 30 * 60 * 1000), fragile: true,
     },
     {
       orderNumber: 'ORD-2024-004', status: OrderStatus.DELIVERED, priority: OrderPriority.NORMAL,
-      customerName: 'Sunrise Bakery', customerPhone: '+1-415-555-0304',
-      pickupAddress: '300 Broadway, San Francisco, CA', pickupLatitude: 37.7984, pickupLongitude: -122.4019,
-      deliveryAddress: '400 Pacific Ave, San Francisco, CA', deliveryLatitude: 37.7996, deliveryLongitude: -122.4039,
+      customerName: 'Iyengar Home Bakery', customerPhone: '+91 90000 00304',
+      pickupAddress: 'Sampige Road, Malleshwaram, Bengaluru', pickupLatitude: 13.0031, pickupLongitude: 77.5709,
+      deliveryAddress: '4th Block, Jayanagar, Bengaluru', deliveryLatitude: 12.925, deliveryLongitude: 77.5938,
       weightKg: 8.0, scheduledAt: new Date(Date.now() - 4 * 60 * 60 * 1000),
       deliveredAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
       actualDuration: 42, actualDistance: 3.2,
     },
     {
       orderNumber: 'ORD-2024-005', status: OrderStatus.ASSIGNED, priority: OrderPriority.HIGH,
-      customerName: 'Luxe Retail Ltd.', customerPhone: '+1-415-555-0305',
-      pickupAddress: '150 Spear St, San Francisco, CA', pickupLatitude: 37.7913, pickupLongitude: -122.3932,
-      deliveryAddress: '200 King St, San Francisco, CA', deliveryLatitude: 37.7756, deliveryLongitude: -122.3936,
+      customerName: 'Mysore Silk Emporium', customerPhone: '+91 90000 00305',
+      pickupAddress: 'Commercial Street, Bengaluru', pickupLatitude: 12.9822, pickupLongitude: 77.6083,
+      deliveryAddress: '100 Feet Road, Indiranagar, Bengaluru', deliveryLatitude: 12.9719, deliveryLongitude: 77.6412,
       weightKg: 15.0, scheduledAt: new Date(Date.now() + 45 * 60 * 1000),
     },
     {
       orderNumber: 'ORD-2024-006', status: OrderStatus.DELIVERED, priority: OrderPriority.NORMAL,
-      customerName: 'Green Garden LLC', customerPhone: '+1-415-555-0306',
-      pickupAddress: '75 Folsom St, San Francisco, CA', pickupLatitude: 37.7889, pickupLongitude: -122.3949,
-      deliveryAddress: '900 Harrison St, San Francisco, CA', deliveryLatitude: 37.7791, deliveryLongitude: -122.4044,
+      customerName: 'Green Leaf Nursery', customerPhone: '+91 90000 00306',
+      pickupAddress: 'Lalbagh Road, Bengaluru', pickupLatitude: 12.9507, pickupLongitude: 77.5848,
+      deliveryAddress: 'Phase 1, Electronic City, Bengaluru', deliveryLatitude: 12.8452, deliveryLongitude: 77.6602,
       weightKg: 30.0, scheduledAt: new Date(Date.now() - 6 * 60 * 60 * 1000),
       deliveredAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
       actualDuration: 55, actualDistance: 4.8,
@@ -244,6 +244,32 @@ async function main() {
   }
   console.log(`✅ Orders: ${ordersData.length} seeded`);
 
+  // Past week of finished deliveries: [days ago, customer, area, lat, lng, minutes late]
+  const history: [number, string, string, number, number, number][] = [
+    [1, 'Deccan Books', 'BTM Layout', 12.9166, 77.6101, -20],
+    [1, 'Cauvery Electronics', 'Marathahalli', 12.9591, 77.6974, -5],
+    [2, 'Udupi Kitchen Supplies', 'Rajajinagar', 12.9915, 77.5554, -15],
+    [3, 'Hampi Handicrafts', 'Hebbal', 13.0358, 77.597, 25],
+    [3, 'Sagar Stationers', 'Banashankari', 12.9255, 77.5468, -30],
+    [4, 'Nandi Organics', 'Yelahanka', 13.1007, 77.5963, -10],
+    [5, 'Tunga Pharma', 'Bellandur', 12.926, 77.6762, -25],
+    [6, 'Coorg Coffee House', 'Basavanagudi', 12.9421, 77.5754, -8],
+  ];
+  for (const [i, [daysAgo, customerName, area, lat, lng, late]] of history.entries()) {
+    const scheduledAt = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+    const orderNumber = `ORD-2024-1${String(i).padStart(2, '0')}`;
+    await prisma.order.upsert({
+      where: { orderNumber },
+      update: {},
+      create: {
+        organizationId: org.id, orderNumber, customerName, status: OrderStatus.DELIVERED,
+        pickupAddress: 'MG Road, Bengaluru', pickupLatitude: 12.9756, pickupLongitude: 77.605,
+        deliveryAddress: `${area}, Bengaluru`, deliveryLatitude: lat, deliveryLongitude: lng,
+        scheduledAt, deliveredAt: new Date(scheduledAt.getTime() + late * 60 * 1000),
+      },
+    });
+  }
+
   // ---------------------------------------------------------------------------
   // Notifications
   // ---------------------------------------------------------------------------
@@ -255,23 +281,23 @@ async function main() {
           organizationId: org.id,
           type: 'ALERT',
           title: 'ORD-2024-001 Delayed',
-          message: 'Order ORD-2024-001 is running 25 minutes late. Driver Carlos is in heavy traffic.',
+          message: 'Order ORD-2024-001 is running 25 minutes late. Driver Ramesh is stuck in Outer Ring Road traffic.',
           relatedEntity: 'order:ORD-2024-001',
           isRead: false,
         },
         {
           organizationId: org.id,
           type: 'WARNING',
-          title: 'Vehicle NAV-005 Maintenance Due',
-          message: 'Vehicle NAV-005 (Isuzu NQR) is currently in maintenance. Expected back: 2 days.',
-          relatedEntity: 'vehicle:NAV-005',
+          title: 'Vehicle KA-51-JK-5005 Maintenance Due',
+          message: 'Vehicle KA-51-JK-5005 (Ashok Leyland Ecomet) is currently in maintenance. Expected back: 2 days.',
+          relatedEntity: 'vehicle:KA-51-JK-5005',
           isRead: false,
         },
         {
           organizationId: org.id,
           type: 'SUCCESS',
           title: 'ORD-2024-004 Delivered',
-          message: 'Order ORD-2024-004 delivered successfully to Sunrise Bakery.',
+          message: 'Order ORD-2024-004 delivered successfully to Iyengar Home Bakery.',
           relatedEntity: 'order:ORD-2024-004',
           isRead: true,
         },
@@ -279,7 +305,7 @@ async function main() {
           organizationId: org.id,
           type: 'INFO',
           title: 'New Urgent Order',
-          message: 'ORD-2024-003 (MedSupply Plus) requires immediate dispatch — marked URGENT.',
+          message: 'ORD-2024-003 (Arogya Medical Supplies) requires immediate dispatch — marked URGENT.',
           relatedEntity: 'order:ORD-2024-003',
           isRead: false,
         },

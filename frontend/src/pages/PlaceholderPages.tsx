@@ -2,7 +2,7 @@
 // Shared placeholder pages — these will become full pages in Phase 3+
 // =============================================================================
 
-import { Package, Zap, Users, Car, Route, BarChart3, Bot, Settings } from 'lucide-react';
+import { Zap, Route, Bot, Settings } from 'lucide-react';
 import { ComingSoonBadge } from '../components/ui/ComingSoonBadge';
 
 function PlaceholderPage({ title, description, icon: Icon, phase, features }: {
@@ -41,14 +41,6 @@ function PlaceholderPage({ title, description, icon: Icon, phase, features }: {
   );
 }
 
-export function OrdersPage() {
-  return <PlaceholderPage
-    title="Orders" icon={Package} phase="Phase 3"
-    description="Create, manage, and track delivery orders"
-    features={['Order creation & editing', 'Status tracking', 'Priority management', 'Customer details', 'Search & filter', 'Bulk actions']}
-  />;
-}
-
 export function DispatchPage() {
   return <PlaceholderPage
     title="Dispatch" icon={Zap} phase="Phase 4"
@@ -57,35 +49,11 @@ export function DispatchPage() {
   />;
 }
 
-export function DriversPage() {
-  return <PlaceholderPage
-    title="Drivers" icon={Users} phase="Phase 3"
-    description="Manage your driver roster and performance"
-    features={['Driver profiles', 'Status tracking', 'Performance ratings', 'License management', 'Availability calendar', 'Delivery history']}
-  />;
-}
-
-export function VehiclesPage() {
-  return <PlaceholderPage
-    title="Vehicles" icon={Car} phase="Phase 3"
-    description="Fleet vehicle management and maintenance tracking"
-    features={['Vehicle registry', 'Capacity details', 'Maintenance status', 'GPS history', 'Driver assignment', 'Mileage tracking']}
-  />;
-}
-
 export function RoutesPage() {
   return <PlaceholderPage
     title="Routes" icon={Route} phase="Phase 4"
     description="Plan, visualize, and optimize delivery routes"
     features={['Route planning', 'OSRM integration', 'Turn-by-turn directions', 'Traffic awareness', 'Multi-stop routes', 'Route history']}
-  />;
-}
-
-export function AnalyticsPage() {
-  return <PlaceholderPage
-    title="Analytics" icon={BarChart3} phase="Phase 3"
-    description="Fleet performance insights and operational metrics"
-    features={['Delivery KPIs', 'On-time rate trends', 'Driver performance', 'Fleet utilization', 'Revenue per route', 'Custom date ranges']}
   />;
 }
 

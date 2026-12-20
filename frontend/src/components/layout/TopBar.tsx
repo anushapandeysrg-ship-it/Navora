@@ -58,7 +58,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
             {pageName}
           </h1>
           <p className="text-xs text-navora-muted mt-0.5">
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
         </div>
       </div>

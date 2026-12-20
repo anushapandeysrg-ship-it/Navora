@@ -91,7 +91,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
       {/* Bottom: version info */}
       <div className="px-6 py-4 border-t border-white/10">
-        <p className="text-[11px] text-white/30">NAVORA v1.0.0 · Phase 2</p>
+        <p className="text-[11px] text-white/30">NAVORA v1.0.0 · Phase 3</p>
       </div>
     </aside>
   );

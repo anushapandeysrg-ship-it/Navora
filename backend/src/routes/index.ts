@@ -6,6 +6,10 @@ import { Router } from 'express';
 import { healthRouter } from './health.js';
 import { authRouter } from './auth.js';
 import { notificationsRouter } from './notifications.js';
+import { dashboardRouter } from './dashboard.js';
+import { ordersRouter } from './orders.js';
+import { vehiclesRouter } from './vehicles.js';
+import { driversRouter } from './drivers.js';
 
 export const apiRouter = Router();
 
@@ -15,6 +19,10 @@ apiRouter.use('/auth', authRouter);
 
 // Protected routes (each router applies authenticate itself)
 apiRouter.use('/notifications', notificationsRouter);
+apiRouter.use('/dashboard', dashboardRouter);
+apiRouter.use('/orders', ordersRouter);
+apiRouter.use('/vehicles', vehiclesRouter);
+apiRouter.use('/drivers', driversRouter);
 
 // Protected routes will be added in Phase 3
 // apiRouter.use('/users', authenticate, usersRouter);
