@@ -4,6 +4,7 @@
 
 import { Router } from 'express';
 import { healthRouter } from './health.js';
+import { calendarRouter } from './calendar.js';
 import { authRouter } from './auth.js';
 import { notificationsRouter } from './notifications.js';
 import { copilotRouter } from './copilot.js';
@@ -22,6 +23,7 @@ apiRouter.use('/auth', authRouter);
 // Protected routes (each router applies authenticate itself)
 apiRouter.use('/notifications', notificationsRouter);
 apiRouter.use('/dashboard', dashboardRouter);
+apiRouter.use('/calendar', calendarRouter);
 apiRouter.use('/copilot', copilotRouter);
 apiRouter.use('/dispatches', dispatchesRouter);
 apiRouter.use('/orders', ordersRouter);

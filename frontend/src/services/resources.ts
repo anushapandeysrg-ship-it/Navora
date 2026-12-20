@@ -27,3 +27,12 @@ export function resourceApi<T>(name: 'drivers' | 'vehicles' | 'orders') {
     },
   };
 }
+
+export const recordApi = {
+  async get<T>(path: string) {
+    return (await apiClient.get(path)).data.data as T;
+  },
+  async post(path: string, data: Payload = {}) {
+    await apiClient.post(path, data);
+  },
+};

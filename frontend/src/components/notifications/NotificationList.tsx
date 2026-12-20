@@ -1,4 +1,10 @@
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
+import { OrderDetails } from '../details/OrderDetails';
+import { DriverDetails } from '../details/DriverDetails';
+import { VehicleDetails } from '../details/VehicleDetails';
+import { Modal } from '../ui/Modal';
 import { useNotifications, useNotificationActions } from '../../hooks/useNotifications';
 import { useAuth } from '../../context/AuthContext';
 import { EmptyState } from '../ui/EmptyState';
@@ -15,9 +21,19 @@ const dot: Record<NotificationType, string> = {
   ERROR: 'bg-status-error',
 };
 
-export function NotificationList() {
+function recordOf(entity: string | null) {
+  const [kind, id] = entity?.split(':') ?? [];
+  if (!id) return null;
+  if (kind === 'order' || kind === 'delay') return <OrderDetails id={id} />;
+  if (kind === 'driver') return <DriverDetails id={id} />;
+  if (kind === 'vehicle') return <VehicleDetails id={id} />;
+  return null;
+}
+
+export function NotificationList({ category, unread }: { category?: string; unread?: 'true' } = {}) {
   const { user } = useAuth();
-  const { data, isPending, isError, refetch } = useNotifications();
+  const { data, isPending, isError, refetch } = useNotifications({ category, unread });
+  const [viewing, setViewing] = useState<string | null>(null);
   const { setRead, markAllRead } = useNotificationActions();
   const canUpdate = user?.role !== 'VIEWER';
 
@@ -52,6 +68,11 @@ export function NotificationList() {
               <p className={clsx('text-sm text-espresso', !n.isRead && 'font-semibold')}>{n.title}</p>
               <p className="text-xs text-navora-muted mt-0.5">{n.message}</p>
               <p className="text-xs text-navora-muted/70 mt-1">{new Date(n.createdAt).toLocaleString()}</p>
+              {recordOf(n.relatedEntity) && (
+                <button type="button" className="text-xs text-wine hover:underline mt-1 mr-3" onClick={() => setViewing(n.relatedEntity)}>
+                  View
+                </button>
+              )}
               {canUpdate && (
                 <button
                   type="button"
@@ -65,6 +86,13 @@ export function NotificationList() {
           </li>
         ))}
       </ul>
+      {viewing && (
+        // Rendered on <body> so menus and cards cannot clip it
+        createPortal(
+          <Modal title="Related record" onClose={() => setViewing(null)}>{recordOf(viewing)}</Modal>,
+          document.body
+        )
+      )}
     </div>
   );
 }

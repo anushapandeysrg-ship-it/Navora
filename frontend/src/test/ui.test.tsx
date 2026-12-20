@@ -42,7 +42,7 @@ describe('TopBar notifications', () => {
   it('opens the panel, marks an item read and closes on Escape', async () => {
     vi.spyOn(notificationsApi, 'list').mockResolvedValue({
       unreadCount: 1,
-      items: [{ id: 'n1', type: 'ALERT', title: 'Order delayed', message: 'Traffic', isRead: false, createdAt: '2026-01-01T10:00:00Z' }],
+      items: [{ id: 'n1', type: 'ALERT', category: 'DELAYED', relatedEntity: null, title: 'Order delayed', message: 'Traffic', isRead: false, createdAt: '2026-01-01T10:00:00Z' }],
     });
     const setRead = vi.spyOn(notificationsApi, 'setRead').mockResolvedValue();
     render(

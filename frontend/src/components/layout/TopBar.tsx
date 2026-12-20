@@ -27,6 +27,8 @@ const pageNames: Record<string, string> = {
   '/copilot':    'AI Copilot',
   '/settings':   'Settings',
   '/profile':    'Profile',
+  '/calendar':   'Operations Calendar',
+  '/notifications': 'Notifications',
 };
 
 export function TopBar({ onMenuClick }: TopBarProps) {
@@ -85,6 +87,9 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                 aria-label="Notifications"
                 className="fixed left-4 right-4 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 max-h-[70vh] overflow-y-auto bg-bg-surface rounded-lg border border-navora-border shadow-md z-20 animate-fade-in"
               >
+                <Link to="/notifications" onClick={closeMenu} className="block text-center text-xs text-rose hover:underline py-2 border-b border-navora-border">
+                  View all notifications
+                </Link>
                 <NotificationList />
               </div>
             </>

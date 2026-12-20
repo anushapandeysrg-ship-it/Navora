@@ -4,8 +4,12 @@ import { notificationsApi } from '../services/notifications';
 
 const queryKey = ['notifications'];
 
-export function useNotifications() {
-  return useQuery({ queryKey, queryFn: notificationsApi.list, refetchInterval: 60_000 });
+export function useNotifications(params: { category?: string; unread?: 'true' } = {}) {
+  return useQuery({
+    queryKey: [...queryKey, params],
+    queryFn: () => notificationsApi.list(params),
+    refetchInterval: 30_000,
+  });
 }
 
 export function useNotificationActions() {

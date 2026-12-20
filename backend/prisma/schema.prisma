@@ -34,6 +34,8 @@ enum DriverStatus {
   ON_DELIVERY
   OFF_DUTY
   SUSPENDED
+  ON_DUTY
+  UNAVAILABLE
 }
 
 enum VehicleStatus {
@@ -59,6 +61,7 @@ enum OrderStatus {
   DELIVERED
   FAILED
   CANCELLED
+  DELAYED
 }
 
 enum OrderPriority {
@@ -109,26 +112,29 @@ enum AuditAction {
 // Multi-org support: each org has its own fleet, drivers, orders
 // ---------------------------------------------------------------------------
 model Organization {
-  id          String   @id @default(uuid())
-  name        String
-  slug        String   @unique
-  logoUrl     String?
-  address     String?
-  phone       String?
-  email       String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  logoUrl   String?
+  address   String?
+  phone     String?
+  email     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  users       User[]
-  drivers     Driver[]
-  vehicles    Vehicle[]
-  orders      Order[]
-  dispatches  Dispatch[]
-  routes      Route[]
+  users         User[]
+  drivers       Driver[]
+  vehicles      Vehicle[]
+  orders        Order[]
+  dispatches    Dispatch[]
+  routes        Route[]
   notifications Notification[]
-  auditLogs   AuditLog[]
+  auditLogs     AuditLog[]
 
+  simulationPausedAt DateTime? // set while the GPS simulation is stopped
+
+  calendarEvents CalendarEvent[]
   @@map("organizations")
 }
 
@@ -149,9 +155,9 @@ model User {
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  dispatches     Dispatch[]   @relation("DispatchCreatedBy")
-  auditLogs      AuditLog[]   @relation("AuditLogUser")
+  organization Organization @relation(fields: [organizationId], references: [id])
+  dispatches   Dispatch[]   @relation("DispatchCreatedBy")
+  auditLogs    AuditLog[]   @relation("AuditLogUser")
 
   @@index([organizationId])
   @@index([email])
@@ -162,27 +168,27 @@ model User {
 // Driver — Delivery drivers linked to an organization
 // ---------------------------------------------------------------------------
 model Driver {
-  id             String       @id @default(uuid())
-  organizationId String
-  firstName      String
-  lastName       String
-  email          String       @unique
-  phone          String
-  licenseNumber  String       @unique
-  status         DriverStatus @default(AVAILABLE)
-  avatarUrl      String?
-  rating         Float        @default(5.0)
-  totalDeliveries Int         @default(0)
-  onTimeDeliveries Int        @default(0)
-  notes          String?
-  isActive       Boolean      @default(true)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  id               String       @id @default(uuid())
+  organizationId   String
+  firstName        String
+  lastName         String
+  email            String       @unique
+  phone            String
+  licenseNumber    String       @unique
+  status           DriverStatus @default(AVAILABLE)
+  avatarUrl        String?
+  rating           Float        @default(5.0)
+  totalDeliveries  Int          @default(0)
+  onTimeDeliveries Int          @default(0)
+  notes            String?
+  isActive         Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 
-  organization   Organization      @relation(fields: [organizationId], references: [id])
-  vehicle        Vehicle?          @relation("DriverVehicle")
-  dispatches     Dispatch[]
-  locations      VehicleLocation[]
+  organization Organization      @relation(fields: [organizationId], references: [id])
+  vehicle      Vehicle?          @relation("DriverVehicle")
+  dispatches   Dispatch[]
+  locations    VehicleLocation[]
 
   @@index([organizationId])
   @@index([status])
@@ -193,32 +199,35 @@ model Driver {
 // Vehicle — Fleet vehicles
 // ---------------------------------------------------------------------------
 model Vehicle {
-  id             String        @id @default(uuid())
-  organizationId String
-  driverId       String?       @unique
-  plateNumber    String        @unique
-  make           String
-  model          String
-  year           Int
-  type           VehicleType
-  status         VehicleStatus @default(ACTIVE)
-  capacityKg     Float
-  capacityM3     Float?
-  color          String?
-  fuelType       String?
+  id               String        @id @default(uuid())
+  organizationId   String
+  driverId         String?       @unique
+  plateNumber      String        @unique
+  make             String
+  model            String
+  year             Int
+  type             VehicleType
+  status           VehicleStatus @default(ACTIVE)
+  capacityKg       Float
+  capacityM3       Float?
+  color            String?
+  fuelType         String?
   currentLatitude  Float?
   currentLongitude Float?
   lastLocationAt   DateTime?
-  mileage        Float         @default(0)
-  notes          String?
-  isActive       Boolean       @default(true)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  mileage          Float         @default(0)
+  notes            String?
+  isActive         Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  organization   Organization      @relation(fields: [organizationId], references: [id])
-  driver         Driver?           @relation("DriverVehicle", fields: [driverId], references: [id])
-  dispatches     Dispatch[]
-  locations      VehicleLocation[]
+  organization Organization      @relation(fields: [organizationId], references: [id])
+  driver       Driver?           @relation("DriverVehicle", fields: [driverId], references: [id])
+  dispatches   Dispatch[]
+  locations    VehicleLocation[]
+
+  maintenanceDueAt DateTime?
+  maintenance      MaintenanceRecord[]
 
   @@index([organizationId])
   @@index([status])
@@ -230,24 +239,24 @@ model Vehicle {
 // Order — Delivery orders
 // ---------------------------------------------------------------------------
 model Order {
-  id                String        @id @default(uuid())
-  organizationId    String
-  orderNumber       String        @unique
-  status            OrderStatus   @default(PENDING)
-  priority          OrderPriority @default(NORMAL)
+  id             String        @id @default(uuid())
+  organizationId String
+  orderNumber    String        @unique
+  status         OrderStatus   @default(PENDING)
+  priority       OrderPriority @default(NORMAL)
 
   // Customer info
-  customerName      String
-  customerPhone     String?
-  customerEmail     String?
+  customerName  String
+  customerPhone String?
+  customerEmail String?
 
   // Pickup location
-  pickupAddress     String
-  pickupLatitude    Float
-  pickupLongitude   Float
-  pickupNotes       String?
-  pickupAt          DateTime?
-  pickedUpAt        DateTime?
+  pickupAddress   String
+  pickupLatitude  Float
+  pickupLongitude Float
+  pickupNotes     String?
+  pickupAt        DateTime?
+  pickedUpAt      DateTime?
 
   // Delivery location
   deliveryAddress   String
@@ -258,23 +267,25 @@ model Order {
   deliveredAt       DateTime?
 
   // Package info
-  weightKg          Float?
-  dimensionsJson    Json?        // {l, w, h} in cm
-  packageNotes      String?
-  fragile           Boolean      @default(false)
+  weightKg       Float?
+  dimensionsJson Json? // {l, w, h} in cm
+  packageNotes   String?
+  fragile        Boolean @default(false)
 
   // Tracking
-  estimatedDuration Int?         // minutes
-  estimatedDistance Float?       // kilometers
-  actualDuration    Int?         // minutes
-  actualDistance    Float?       // kilometers
+  estimatedDuration Int? // minutes
+  estimatedDistance Float? // kilometers
+  actualDuration    Int? // minutes
+  actualDistance    Float? // kilometers
 
-  failureReason     String?
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
+  failureReason String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  organization      Organization @relation(fields: [organizationId], references: [id])
-  dispatch          Dispatch?
+  organization Organization @relation(fields: [organizationId], references: [id])
+  dispatch     Dispatch?
+
+  statusHistory OrderStatusHistory[]
 
   @@index([organizationId])
   @@index([status])
@@ -305,12 +316,12 @@ model Dispatch {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  order          Order        @relation(fields: [orderId], references: [id])
-  driver         Driver       @relation(fields: [driverId], references: [id])
-  vehicle        Vehicle      @relation(fields: [vehicleId], references: [id])
-  createdBy      User         @relation("DispatchCreatedBy", fields: [createdById], references: [id])
-  route          Route?
+  organization Organization @relation(fields: [organizationId], references: [id])
+  order        Order        @relation(fields: [orderId], references: [id])
+  driver       Driver       @relation(fields: [driverId], references: [id])
+  vehicle      Vehicle      @relation(fields: [vehicleId], references: [id])
+  createdBy    User         @relation("DispatchCreatedBy", fields: [createdById], references: [id])
+  route        Route?
 
   @@index([organizationId])
   @@index([driverId])
@@ -327,26 +338,26 @@ model Route {
   organizationId String
   dispatchId     String      @unique
   status         RouteStatus @default(PLANNED)
-  
+
   // GeoJSON LineString stored as JSON
   // In production, use PostGIS geometry type with raw SQL
-  geometryJson   Json?       // GeoJSON LineString of the route
-  
-  distanceKm     Float?
-  durationMin    Int?
-  
+  geometryJson Json? // GeoJSON LineString of the route
+
+  distanceKm  Float?
+  durationMin Int?
+
   startLatitude  Float
   startLongitude Float
   endLatitude    Float
   endLongitude   Float
-  
-  startedAt      DateTime?
-  completedAt    DateTime?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
 
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  dispatch       Dispatch     @relation(fields: [dispatchId], references: [id])
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  dispatch     Dispatch     @relation(fields: [dispatchId], references: [id])
 
   @@index([organizationId])
   @@index([status])
@@ -362,15 +373,15 @@ model VehicleLocation {
   driverId    String?
   latitude    Float
   longitude   Float
-  speed       Float?   // km/h
-  heading     Float?   // degrees 0-360
-  accuracy    Float?   // meters
-  altitude    Float?   // meters
-  isSimulated Boolean  @default(false)  // Distinguish real GPS from simulation
+  speed       Float? // km/h
+  heading     Float? // degrees 0-360
+  accuracy    Float? // meters
+  altitude    Float? // meters
+  isSimulated Boolean  @default(false) // Distinguish real GPS from simulation
   recordedAt  DateTime @default(now())
 
-  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id])
-  driver      Driver?  @relation(fields: [driverId], references: [id])
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+  driver  Driver? @relation(fields: [driverId], references: [id])
 
   @@index([vehicleId])
   @@index([driverId])
@@ -388,11 +399,12 @@ model Notification {
   title          String
   message        String
   isRead         Boolean          @default(false)
-  relatedEntity  String?          // e.g. "order:uuid", "dispatch:uuid"
+  relatedEntity  String? // e.g. "order:uuid", "dispatch:uuid"
   createdAt      DateTime         @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
 
+  category       String           @default("GENERAL") // what happened, for filtering
   @@index([organizationId])
   @@index([isRead])
   @@map("notifications")
@@ -406,19 +418,75 @@ model AuditLog {
   organizationId String
   userId         String?
   action         AuditAction
-  entityType     String      // e.g. "Order", "Dispatch", "Driver"
+  entityType     String // e.g. "Order", "Dispatch", "Driver"
   entityId       String?
-  oldData        Json?       // Snapshot before change
-  newData        Json?       // Snapshot after change
-  metadata       Json?       // Extra context (IP, user agent, AI context, etc.)
+  oldData        Json? // Snapshot before change
+  newData        Json? // Snapshot after change
+  metadata       Json? // Extra context (IP, user agent, AI context, etc.)
   createdAt      DateTime    @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  user           User?        @relation("AuditLogUser", fields: [userId], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         User?        @relation("AuditLogUser", fields: [userId], references: [id])
 
   @@index([organizationId])
   @@index([userId])
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(uuid())
+  orderId   String
+  status    OrderStatus
+  changedBy String? // user name, or null for the system
+  note      String?
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_status_history")
+}
+
+model MaintenanceRecord {
+  id          String   @id @default(uuid())
+  vehicleId   String
+  description String
+  cost        Float?
+  performedAt DateTime
+  createdAt   DateTime @default(now())
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId])
+  @@map("maintenance_records")
+}
+
+enum EventCategory {
+  DELIVERY
+  DISPATCH
+  MAINTENANCE
+  SHIFT
+  GENERAL
+}
+
+// Only hand-made events. Deadlines, dispatches and maintenance are derived.
+model CalendarEvent {
+  id             String        @id @default(uuid())
+  organizationId String
+  title          String
+  category       EventCategory @default(GENERAL)
+  startAt        DateTime
+  endAt          DateTime?
+  notes          String?
+  driverId       String?
+  vehicleId      String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, startAt])
+  @@map("calendar_events")
 }

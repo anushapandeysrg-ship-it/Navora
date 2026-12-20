@@ -23,3 +23,17 @@ export function pointAlong(path: Point[], fraction: number): Point {
   }
   return path[path.length - 1] as Point;
 }
+
+/** The part of a path already covered, ending at the given fraction. */
+export function travelledPath(path: Point[], fraction: number): Point[] {
+  const total = path.slice(1).reduce((sum, p, i) => sum + distanceKm(path[i] as Point, p), 0);
+  const limit = Math.min(Math.max(fraction, 0), 1) * total;
+  const done: Point[] = [path[0] as Point];
+  let covered = 0;
+  for (let i = 1; i < path.length; i++) {
+    covered += distanceKm(path[i - 1] as Point, path[i] as Point);
+    if (covered >= limit) break;
+    done.push(path[i] as Point);
+  }
+  return [...done, pointAlong(path, fraction)];
+}

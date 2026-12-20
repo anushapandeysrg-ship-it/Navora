@@ -8,10 +8,10 @@ describe('Design tokens', () => {
   it('exports required color tokens', async () => {
     const { colors } = await import('../styles/tokens');
     expect(colors.wineBrown).toBe('#713C42');
-    expect(colors.roseRed).toBe('#D95F76');
+    expect(colors.roseRed).toBe('#D95768');
     expect(colors.terracotta).toBe('#E98952');
-    expect(colors.bgBase).toBe('#F3E5D5');
-    expect(colors.bgSurface).toBe('#FFF9F3');
+    expect(colors.bgBase).toBe('#F5E9DC');
+    expect(colors.bgSurface).toBe('#FFF9F2');
   });
 
   it('exports status config for all order statuses', async () => {

@@ -270,41 +270,7 @@ async function main() {
     });
   }
 
-  // ---------------------------------------------------------------------------
-  // Notifications
-  // ---------------------------------------------------------------------------
-  const existingNotifications = await prisma.notification.count({ where: { organizationId: org.id } });
-  if (existingNotifications === 0) {
-    await prisma.notification.createMany({
-      data: [
-        {
-          organizationId: org.id,
-          type: 'WARNING',
-          title: 'Vehicle KA-51-JK-5005 Maintenance Due',
-          message: 'Vehicle KA-51-JK-5005 (Ashok Leyland Ecomet) is currently in maintenance. Expected back: 2 days.',
-          relatedEntity: 'vehicle:KA-51-JK-5005',
-          isRead: false,
-        },
-        {
-          organizationId: org.id,
-          type: 'SUCCESS',
-          title: 'ORD-2024-004 Delivered',
-          message: 'Order ORD-2024-004 delivered successfully to Iyengar Home Bakery.',
-          relatedEntity: 'order:ORD-2024-004',
-          isRead: true,
-        },
-        {
-          organizationId: org.id,
-          type: 'INFO',
-          title: 'New Urgent Order',
-          message: 'ORD-2024-003 (Arogya Medical Supplies) requires immediate dispatch — marked URGENT.',
-          relatedEntity: 'order:ORD-2024-003',
-          isRead: false,
-        },
-      ],
-    });
-    console.log('✅ Notifications seeded');
-  }
+  // Notifications are not seeded: the app creates them from real events.
 
   console.log('\n🎉 Seed complete!');
   console.log('='.repeat(50));

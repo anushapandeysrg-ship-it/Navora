@@ -2,8 +2,8 @@ import apiClient from './api';
 import type { NotificationList } from '../types';
 
 export const notificationsApi = {
-  async list() {
-    const res = await apiClient.get('/notifications');
+  async list(params?: { category?: string; unread?: 'true' }) {
+    const res = await apiClient.get('/notifications', { params });
     return res.data.data as NotificationList;
   },
   async setRead(id: string, isRead: boolean) {

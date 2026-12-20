@@ -27,7 +27,10 @@ const handle =
     }
   };
 
-notificationsRouter.get('/', handle((req) => listNotifications(req.user!.organizationId)));
+notificationsRouter.get('/', handle((req) => {
+  const { category, unread } = z.object({ category: z.string().max(40).optional(), unread: z.enum(['true']).optional() }).parse(req.query);
+  return listNotifications(req.user!.organizationId, category, unread === 'true');
+}));
 
 notificationsRouter.post(
   '/read-all',

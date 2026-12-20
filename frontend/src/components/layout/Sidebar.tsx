@@ -7,7 +7,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Truck, Package, Zap, Users, Car,
-  Route, BarChart3, Bot, Settings, X, Navigation
+  Route, BarChart3, Bot, Settings, X, Navigation, CalendarDays, Bell
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -18,6 +18,8 @@ interface SidebarProps {
 
 const navItems = [
   { label: 'Overview',   icon: LayoutDashboard, to: '/dashboard' },
+  { label: 'Calendar',   icon: CalendarDays,     to: '/calendar' },
+  { label: 'Notifications', icon: Bell,          to: '/notifications' },
   { label: 'Live Fleet', icon: Truck,            to: '/fleet' },
   { label: 'Orders',     icon: Package,          to: '/orders' },
   { label: 'Dispatch',   icon: Zap,              to: '/dispatch' },
@@ -70,21 +72,21 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         <p className="px-3 py-2 text-xs font-semibold text-white/30 uppercase tracking-widest">
           Operations
         </p>
-        {navItems.slice(0, 7).map((item) => (
+        {navItems.slice(0, 9).map((item) => (
           <NavItem key={item.to} item={item} currentPath={location.pathname} onClose={onClose} />
         ))}
 
         <p className="px-3 py-2 mt-4 text-xs font-semibold text-white/30 uppercase tracking-widest">
           Intelligence
         </p>
-        {navItems.slice(7, 9).map((item) => (
+        {navItems.slice(9, 11).map((item) => (
           <NavItem key={item.to} item={item} currentPath={location.pathname} onClose={onClose} />
         ))}
 
         <p className="px-3 py-2 mt-4 text-xs font-semibold text-white/30 uppercase tracking-widest">
           System
         </p>
-        {navItems.slice(9).map((item) => (
+        {navItems.slice(11).map((item) => (
           <NavItem key={item.to} item={item} currentPath={location.pathname} onClose={onClose} />
         ))}
       </nav>

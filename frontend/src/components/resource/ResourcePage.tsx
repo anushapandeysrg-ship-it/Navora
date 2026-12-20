@@ -2,10 +2,11 @@ import { ReactNode, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { resourceApi, Params, Payload } from '../../services/resources';
+import { recordApi, resourceApi, Params, Payload } from '../../services/resources';
 import { errorMessage } from '../../services/errors';
 import { humanize } from '../../services/format';
 import { Button } from '../ui/Button';
+import { Modal } from '../ui/Modal';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
 import { Skeleton } from '../ui/Skeleton';
@@ -15,6 +16,8 @@ export interface Filter {
   name: string;
   label: string;
   options: string[];
+  /** Display names that differ from the stored value */
+  labels?: Record<string, string>;
 }
 
 interface Props<T> {
@@ -32,6 +35,10 @@ interface Props<T> {
   /** Locked rows cannot be edited or removed */
   isLocked?: (item: T) => boolean;
   remove?: { label: string; confirm: (item: T) => string };
+  /** Read-only view of one record, shown to every role */
+  details?: (item: T) => ReactNode;
+  /** Rows that can be reactivated */
+  canRestore?: (item: T) => boolean;
 }
 
 export function ResourcePage<T extends { id: string }>(props: Props<T>) {
@@ -61,6 +68,8 @@ export function ResourcePage<T extends { id: string }>(props: Props<T>) {
     setParams((p) => ({ ...p, page: 1, [name]: value || undefined }));
   const item = editing === 'new' ? undefined : editing ?? undefined;
   const current = Number(params.page);
+  const [viewing, setViewing] = useState<T | null>(null);
+  const hasActions = canEdit || !!props.details;
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -78,7 +87,7 @@ export function ResourcePage<T extends { id: string }>(props: Props<T>) {
         {filters.map((f) => (
           <select key={f.name} aria-label={f.label} className={`${inputClass} !w-auto !bg-bg-surface`} onChange={(e) => setFilter(f.name, e.target.value)}>
             <option value="">{f.label}</option>
-            {f.options.map((o) => <option key={o} value={o}>{humanize(o)}</option>)}
+            {f.options.map((o) => <option key={o} value={o}>{f.labels?.[o] ?? humanize(o)}</option>)}
           </select>
         ))}
         {(props.canCreate ?? canEdit) && (
@@ -103,19 +112,33 @@ export function ResourcePage<T extends { id: string }>(props: Props<T>) {
               <thead>
                 <tr className="bg-bg-base text-left text-xs uppercase tracking-wider text-navora-muted">
                   {columns.map((c) => <th key={c.header} className="px-4 py-3 font-semibold">{c.header}</th>)}
-                  {canEdit && <th className="px-4 py-3 font-semibold">Actions</th>}
+                  {hasActions && <th className="px-4 py-3 font-semibold">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-navora-border">
                 {data.items.map((row) => {
-                  const options = props.statusOptions?.(row) ?? [];
-                  const locked = props.isLocked?.(row) ?? false;
+                  const options = canEdit ? (props.statusOptions?.(row) ?? []) : [];
+                  const locked = !canEdit || (props.isLocked?.(row) ?? false);
                   return (
                     <tr key={row.id}>
                       {columns.map((c) => <td key={c.header} className="px-4 py-3 align-middle">{c.cell(row)}</td>)}
-                      {canEdit && (
+                      {hasActions && (
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3 whitespace-nowrap">
+                            {props.details && (
+                              <button type="button" className="text-xs text-wine hover:underline" onClick={() => setViewing(row)}>
+                                View
+                              </button>
+                            )}
+                            {canEdit && props.canRestore?.(row) && (
+                              <button
+                                type="button"
+                                className="text-xs text-status-success hover:underline"
+                                onClick={() => action.mutate(() => recordApi.post(`/${resource}/${row.id}/activate`))}
+                              >
+                                Reactivate
+                              </button>
+                            )}
                             {options.length > 0 && (
                               <select
                                 aria-label="Change status"
@@ -167,6 +190,12 @@ export function ResourcePage<T extends { id: string }>(props: Props<T>) {
             <Button variant="secondary" disabled={current >= data.totalPages} onClick={() => setParams((p) => ({ ...p, page: current + 1 }))}>Next</Button>
           </div>
         </div>
+      )}
+
+      {viewing && props.details && (
+        <Modal title={`${humanize(noun.toUpperCase())} details`} onClose={() => setViewing(null)}>
+          {props.details(viewing)}
+        </Modal>
       )}
 
       {editing && (

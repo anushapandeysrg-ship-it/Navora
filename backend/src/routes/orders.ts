@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { notify } from '../services/notify.js';
+import { recordStatus } from '../services/orderHistory.js';
 import { syncDispatch } from '../services/dispatchService.js';
 import { audit, canOperate, contains, handle, listQuery, optionalText, page } from '../utils/crud.js';
 
@@ -14,9 +16,10 @@ ordersRouter.use(authenticate);
 /** Manual status changes. Assigning a driver goes through POST /dispatches. */
 export const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ['CANCELLED'],
-  ASSIGNED: ['PICKED_UP', 'PENDING', 'CANCELLED'],
-  PICKED_UP: ['IN_TRANSIT', 'FAILED'],
-  IN_TRANSIT: ['DELIVERED', 'FAILED'],
+  ASSIGNED: ['PICKED_UP', 'DELAYED', 'PENDING', 'CANCELLED'],
+  PICKED_UP: ['IN_TRANSIT', 'DELAYED', 'FAILED'],
+  IN_TRANSIT: ['DELIVERED', 'DELAYED', 'FAILED'],
+  DELAYED: ['IN_TRANSIT', 'DELIVERED', 'FAILED', 'CANCELLED'],
   FAILED: ['PENDING'],
   DELIVERED: [],
   CANCELLED: [],
@@ -28,6 +31,7 @@ const lng = z.coerce.number().min(-180).max(180);
 const body = z.object({
   customerName: text,
   customerPhone: optionalText,
+  packageNotes: optionalText,
   pickupAddress: text,
   pickupLatitude: lat,
   pickupLongitude: lng,
@@ -78,6 +82,24 @@ ordersRouter.get('/', handle(async (req) => {
   return page(items, total, q);
 }));
 
+ordersRouter.get('/:id', handle(async (req) => {
+  const order = await prisma.order.findFirst({
+    where: { id: req.params.id as string, organizationId: req.user!.organizationId },
+    include: {
+      statusHistory: { orderBy: { createdAt: 'asc' } },
+      dispatch: {
+        select: {
+          status: true,
+          driver: { select: { firstName: true, lastName: true, phone: true } },
+          vehicle: { select: { plateNumber: true, make: true, model: true } },
+        },
+      },
+    },
+  });
+  if (!order) throw new AppError('Order not found', 404, 'NOT_FOUND');
+  return order;
+}));
+
 ordersRouter.post('/', canOperate, handle(async (req) => {
   const data = body.parse(req.body);
   const order = await prisma.order.create({
@@ -86,6 +108,11 @@ ordersRouter.post('/', canOperate, handle(async (req) => {
       organizationId: req.user!.organizationId,
       orderNumber: `ORD-${randomBytes(4).toString('hex').toUpperCase()}`,
     },
+  });
+  await recordStatus(order.id, 'PENDING', req.user!.email);
+  await notify(order.organizationId, {
+    category: 'NEW_ORDER', type: order.priority === 'URGENT' ? 'ALERT' : 'INFO', relatedEntity: `order:${order.id}`,
+    title: `New order ${order.orderNumber}`, message: `${order.customerName} to ${order.deliveryAddress}`,
   });
   await audit(req, 'CREATE', 'Order', order.id, data);
   return order;
@@ -117,6 +144,7 @@ ordersRouter.patch('/:id/status', canOperate, handle(async (req) => {
       ...(status === 'DELIVERED' && { deliveredAt: new Date() }),
     },
   });
+  await recordStatus(current.id, status, req.user!.email, failureReason);
   await syncDispatch(req.user!.organizationId, current.id, status);
   await audit(req, 'ORDER_STATUS_CHANGE', 'Order', current.id, { from: current.status, to: status });
   return order;

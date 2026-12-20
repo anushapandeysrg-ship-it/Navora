@@ -9,7 +9,7 @@ export const dashboardRouter = Router();
 dashboardRouter.use(authenticate);
 
 const DAY = 86_400_000;
-const OPEN: OrderStatus[] = ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'];
+const OPEN: OrderStatus[] = ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELAYED'];
 // tz is the browser's Date.getTimezoneOffset(), so "today" means the user's day
 const query = z.object({ tz: z.coerce.number().int().min(-840).max(840).default(0) });
 
@@ -67,7 +67,7 @@ dashboardRouter.get('/', handle(async (req) => {
       activeVehicles: vehicles.filter((v) => v.status !== 'IN_MAINTENANCE').length,
       totalVehicles: vehicles.length,
       pendingOrders: count('PENDING'),
-      inProgress: count('ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'),
+      inProgress: count('ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELAYED'),
       completedToday: delivered.filter((o) => o.deliveredAt! >= startOfToday).length,
       delayed,
     },

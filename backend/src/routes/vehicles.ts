@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { assertIdle, audit, canManage, contains, handle, listQuery, page } from '../utils/crud.js';
+import { assertIdle, audit, canManage, contains, handle, listQuery, optionalText, page } from '../utils/crud.js';
 
 export const vehiclesRouter = Router();
 vehiclesRouter.use(authenticate);
@@ -17,6 +17,8 @@ const body = z.object({
   year: z.coerce.number().int().min(1980).max(2100),
   type: z.nativeEnum(VehicleType),
   capacityKg: z.coerce.number().positive().max(100_000),
+  fuelType: optionalText,
+  maintenanceDueAt: z.preprocess((v) => (v === '' ? null : v), z.coerce.date().nullish()),
   // ASSIGNED is derived from the driver assignment; RETIRED goes through DELETE.
   status: z.enum(['ACTIVE', 'IN_MAINTENANCE']).optional(),
   driverId: z.string().nullish().transform((v) => (v === '' ? null : v)),
@@ -63,11 +65,66 @@ vehiclesRouter.get('/', handle(async (req) => {
       orderBy: { plateNumber: 'asc' },
       skip: (q.page - 1) * q.limit,
       take: q.limit,
-      include: { driver: { select: { firstName: true, lastName: true } } },
+      include: {
+        driver: { select: { firstName: true, lastName: true } },
+        dispatches: { where: { status: 'ACTIVE' }, select: { id: true } },
+      },
     }),
     prisma.vehicle.count({ where }),
   ]);
-  return page(items, total, q);
+  return page(items.map(({ dispatches, ...v }) => ({ ...v, inUse: dispatches.length > 0 })), total, q);
+}));
+
+vehiclesRouter.get('/:id', handle(async (req) => {
+  const vehicle = await prisma.vehicle.findFirst({
+    where: { id: req.params.id as string, organizationId: req.user!.organizationId },
+    include: {
+      driver: { select: { firstName: true, lastName: true, phone: true } },
+      maintenance: { orderBy: { performedAt: 'desc' }, take: 20 },
+    },
+  });
+  if (!vehicle) throw new AppError('Vehicle not found', 404, 'NOT_FOUND');
+
+  // Utilization over the last 30 days
+  const trips = await prisma.dispatch.findMany({
+    where: { vehicleId: vehicle.id, status: 'COMPLETED', completedAt: { gte: new Date(Date.now() - 30 * 86_400_000) } },
+    select: { completedAt: true, route: { select: { distanceKm: true } } },
+  });
+  return {
+    ...vehicle,
+    utilization: {
+      trips: trips.length,
+      distanceKm: Math.round(trips.reduce((sum, t) => sum + (t.route?.distanceKm ?? 0), 0) * 10) / 10,
+      activeDays: new Set(trips.map((t) => t.completedAt!.toISOString().slice(0, 10))).size,
+    },
+  };
+}));
+
+const maintenanceBody = z.object({
+  description: z.string().trim().min(1).max(300),
+  cost: z.preprocess((v) => (v === '' ? null : v), z.coerce.number().min(0).nullish()),
+  performedAt: z.coerce.date(),
+  nextDueAt: z.preprocess((v) => (v === '' ? null : v), z.coerce.date().nullish()),
+});
+
+vehiclesRouter.post('/:id/maintenance', canManage, handle(async (req) => {
+  const { nextDueAt, ...data } = maintenanceBody.parse(req.body);
+  const { id } = await findVehicle(req.user!.organizationId, req.params.id as string);
+  const record = await prisma.maintenanceRecord.create({ data: { ...data, vehicleId: id } });
+  await prisma.vehicle.update({ where: { id }, data: { maintenanceDueAt: nextDueAt ?? null } });
+  await audit(req, 'UPDATE', 'Vehicle', id, { maintenance: data.description });
+  return record;
+}, 201));
+
+vehiclesRouter.post('/:id/activate', canManage, handle(async (req) => {
+  const id = req.params.id as string;
+  const { count } = await prisma.vehicle.updateMany({
+    where: { id, organizationId: req.user!.organizationId, isActive: false },
+    data: { isActive: true, status: 'ACTIVE' },
+  });
+  if (!count) throw new AppError('Vehicle not found', 404, 'NOT_FOUND');
+  await audit(req, 'UPDATE', 'Vehicle', id, { isActive: true });
+  return { id };
 }));
 
 vehiclesRouter.post('/', canManage, handle(async (req) => {

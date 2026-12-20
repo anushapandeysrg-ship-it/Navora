@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import { fleetApi, FleetVehicle, Point } from '../services/fleet';
@@ -9,6 +9,7 @@ const socketUrl = apiUrl.startsWith('http') ? new URL(apiUrl).origin : window.lo
 
 export function useLiveFleet() {
   const client = useQueryClient();
+  const [connected, setConnected] = useState(false);
   // Polling is the fallback if the socket cannot connect
   const query = useQuery({ queryKey: ['fleet'], queryFn: fleetApi.fleet, refetchInterval: 15_000 });
 
@@ -16,9 +17,11 @@ export function useLiveFleet() {
     const socket = io(socketUrl, {
       auth: { token: localStorage.getItem('navora_access_token') },
     });
-    socket.on('vehicle:location', ({ vehicleId, position }: { vehicleId: string; position: Point }) => {
+    socket.on('connect', () => setConnected(true));
+    socket.on('disconnect', () => setConnected(false));
+    socket.on('vehicle:location', ({ vehicleId, position, at }: { vehicleId: string; position: Point; at: string }) => {
       client.setQueryData<FleetVehicle[]>(['fleet'], (fleet) =>
-        fleet?.map((v) => (v.id === vehicleId ? { ...v, position } : v))
+        fleet?.map((v) => (v.id === vehicleId ? { ...v, position, lastLocationAt: at } : v))
       );
     });
     socket.on('dispatch:changed', () => void client.invalidateQueries());
@@ -27,5 +30,5 @@ export function useLiveFleet() {
     };
   }, [client]);
 
-  return query;
+  return { ...query, connected };
 }

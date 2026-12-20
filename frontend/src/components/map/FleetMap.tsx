@@ -1,6 +1,7 @@
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { colors } from '../../styles/tokens';
+import { updatedAt, vehicleStatus } from '../../services/format';
 import type { FleetVehicle, Point } from '../../services/fleet';
 
 const BENGALURU: [number, number] = [12.9716, 77.5946];
@@ -34,6 +35,12 @@ export function FleetMap({ vehicles, selectedId, onSelect }: {
           />
         );
       })}
+      {/* The part already driven, drawn over the planned route */}
+      {vehicles.map((v) =>
+        v.trip && (!selectedId || selectedId === v.id) ? (
+          <Polyline key={`done-${v.id}`} positions={v.trip.travelled.map(latLng)} pathOptions={{ color: colors.wineBrown, weight: 4 }} />
+        ) : null
+      )}
       {vehicles.map((v) =>
         v.trip && (!selectedId || selectedId === v.id)
           ? [v.trip.pickup, v.trip.dropoff].map((point, i) => (
@@ -52,7 +59,15 @@ export function FleetMap({ vehicles, selectedId, onSelect }: {
             eventHandlers={{ click: () => onSelect?.(v.id) }}
             pathOptions={{ color: '#fff', weight: 2, fillColor: v.trip ? colors.roseRed : colors.success, fillOpacity: 1 }}
           >
-            <Tooltip>{v.plateNumber}{v.driver ? ` · ${v.driver}` : ''}</Tooltip>
+            <Tooltip>
+              <strong>{v.plateNumber}</strong>
+              <br />
+              {v.driver ?? 'No driver'} · {vehicleStatus(v)}
+              <br />
+              {v.trip ? `${v.trip.orderNumber}, ${v.trip.customerName}` : 'No current delivery'}
+              <br />
+              {updatedAt(v.lastLocationAt)}
+            </Tooltip>
           </CircleMarker>
         ) : null
       )}

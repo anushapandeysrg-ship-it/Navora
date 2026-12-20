@@ -1,10 +1,15 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useCallback, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
-  useEscapeKey(true, onClose);
+  // With stacked dialogs, only the top one answers Escape
+  const closeIfTop = useCallback(() => {
+    const open = document.querySelectorAll('[aria-modal="true"]');
+    if (open[open.length - 1] === panel.current) onClose();
+  }, [onClose]);
+  useEscapeKey(true, closeIfTop);
 
   // Focus the first field, then give focus back to whatever opened the dialog
   useEffect(() => {

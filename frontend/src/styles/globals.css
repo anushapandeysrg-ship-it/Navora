@@ -20,14 +20,14 @@
 @layer base {
   :root {
     /* Design tokens as CSS custom properties */
-    --color-bg-base: #F3E5D5;
-    --color-bg-surface: #FFF9F3;
+    --color-bg-base: #F5E9DC;
+    --color-bg-surface: #FFF9F2;
     --color-wine-brown: #713C42;
-    --color-espresso: #46332F;
-    --color-blush-pink: #E8A0AE;
-    --color-rose-red: #D95F76;
+    --color-espresso: #49352F;
+    --color-blush-pink: #E9A3B2;
+    --color-rose-red: #D95768;
     --color-terracotta: #E98952;
-    --color-golden: #F2BD59;
+    --color-golden: #F2B84B;
     --color-border: #E7D5C8;
     --color-muted: #927C73;
     --color-success: #66856B;
@@ -102,7 +102,7 @@
 @layer components {
   /* Card — base surface */
   .navora-card {
-    @apply bg-[#FFF9F3] rounded-[14px] border border-[#E7D5C8];
+    @apply bg-[#FFF9F2] rounded-[14px] border border-[#E7D5C8];
     box-shadow: var(--shadow-sm);
   }
 
@@ -122,7 +122,7 @@
   }
 
   .nav-item-active {
-    @apply bg-[#E8A0AE]/20 text-white;
+    @apply bg-[#E9A3B2]/20 text-white;
   }
 
   .nav-item-inactive {

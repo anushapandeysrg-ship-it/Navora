@@ -45,6 +45,16 @@ describe('OrdersPage', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('shows details with status history', async () => {
+    setup();
+    await screen.findByText('ORD-1');
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { data: { ...order, dispatch: null, statusHistory: [{ id: 'h1', status: 'PENDING', changedBy: 'a@b.co', note: null, createdAt: '2026-01-01T00:00:00Z' }] } },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'View' }));
+    expect(await screen.findByText(/a@b\.co/)).toBeInTheDocument();
+  });
+
   it('hides editing controls from viewers', async () => {
     role = 'VIEWER';
     setup();

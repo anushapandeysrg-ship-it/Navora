@@ -45,7 +45,7 @@ const TOOLS: Tool[] = [
   },
 ];
 
-const OPEN: OrderStatus[] = ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'];
+const OPEN: OrderStatus[] = ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELAYED'];
 const findOrder = (organizationId: string, orderNumber: unknown) =>
   prisma.order.findFirstOrThrow({ where: { organizationId, orderNumber: String(orderNumber) } });
 

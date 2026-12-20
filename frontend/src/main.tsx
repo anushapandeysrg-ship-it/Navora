@@ -6,7 +6,6 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Toaster } from 'react-hot-toast';
 import App from './App';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
@@ -40,8 +39,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           toastOptions={{
             duration: 4000,
             style: {
-              background: '#FFF9F3',
-              color: '#46332F',
+              background: '#FFF9F2',
+              color: '#49352F',
               border: '1px solid #E7D5C8',
               borderRadius: '10px',
               boxShadow: '0 4px 12px rgba(70, 51, 47, 0.10)',
@@ -49,15 +48,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               fontSize: '14px',
             },
             success: {
-              iconTheme: { primary: '#66856B', secondary: '#FFF9F3' },
+              iconTheme: { primary: '#66856B', secondary: '#FFF9F2' },
             },
             error: {
-              iconTheme: { primary: '#C84D55', secondary: '#FFF9F3' },
+              iconTheme: { primary: '#C84D55', secondary: '#FFF9F2' },
             },
           }}
         />
       </BrowserRouter>
-      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
     </QueryClientProvider>
   </React.StrictMode>
 );

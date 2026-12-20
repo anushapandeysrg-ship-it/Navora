@@ -18,6 +18,9 @@ export function RoutesPage() {
 
   return (
     <div className="space-y-4 animate-fade-in">
+      <p className="text-xs text-navora-muted">
+        Dark line: distance covered (simulated). Red or pink: planned route. No live traffic data is used.
+      </p>
       <div className="navora-card overflow-hidden">
         <FleetMap vehicles={fleet.data.filter((v) => v.trip)} />
       </div>

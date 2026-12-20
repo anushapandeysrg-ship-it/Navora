@@ -1,17 +1,19 @@
 import { ResourcePage } from '../components/resource/ResourcePage';
+import { OrderDetails } from '../components/details/OrderDetails';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { useRole } from '../hooks/useRole';
 import { humanize } from '../services/format';
 import type { Order, OrderPriority, OrderStatus } from '../types';
 
 const PRIORITIES: OrderPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
-const STATUSES: OrderStatus[] = ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'FAILED', 'CANCELLED'];
+const STATUSES: OrderStatus[] = ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELAYED', 'DELIVERED', 'FAILED', 'CANCELLED'];
 // Mirrors TRANSITIONS in backend/src/routes/orders.ts. Assigning happens on the Dispatch page.
 const NEXT: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ['CANCELLED'],
-  ASSIGNED: ['PICKED_UP', 'PENDING', 'CANCELLED'],
-  PICKED_UP: ['IN_TRANSIT', 'FAILED'],
-  IN_TRANSIT: ['DELIVERED', 'FAILED'],
+  ASSIGNED: ['PICKED_UP', 'DELAYED', 'PENDING', 'CANCELLED'],
+  PICKED_UP: ['IN_TRANSIT', 'DELAYED', 'FAILED'],
+  IN_TRANSIT: ['DELIVERED', 'DELAYED', 'FAILED'],
+  DELAYED: ['IN_TRANSIT', 'DELIVERED', 'FAILED', 'CANCELLED'],
   FAILED: ['PENDING'],
   DELIVERED: [],
   CANCELLED: [],
@@ -44,6 +46,7 @@ export function OrdersPage() {
         { header: 'Due', cell: (o) => (o.scheduledAt ? new Date(o.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—') },
         { header: 'Status', cell: (o) => <StatusBadge status={o.status} /> },
       ]}
+      details={(o) => <OrderDetails id={o.id} />}
       statusOptions={(o) => NEXT[o.status]}
       fields={() => [
         { name: 'customerName', label: 'Customer name' },
@@ -56,6 +59,7 @@ export function OrdersPage() {
         { name: 'deliveryLongitude', label: 'Delivery longitude', type: 'number' },
         { name: 'priority', label: 'Priority', options: PRIORITIES.map((p) => ({ value: p, label: humanize(p) })) },
         { name: 'weightKg', label: 'Weight (kg)', type: 'number', optional: true },
+        { name: 'packageNotes', label: 'Package description', optional: true },
         { name: 'scheduledAt', label: 'Deliver by', type: 'datetime-local', optional: true },
       ]}
       toForm={(o) => ({
@@ -69,6 +73,7 @@ export function OrdersPage() {
         deliveryLatitude: String(o?.deliveryLatitude ?? 12.9816),
         deliveryLongitude: String(o?.deliveryLongitude ?? 77.6046),
         priority: o?.priority ?? 'NORMAL',
+        packageNotes: (o as { packageNotes?: string | null } | undefined)?.packageNotes ?? '',
         weightKg: String(o?.weightKg ?? ''),
         scheduledAt: toLocalInput(o?.scheduledAt),
       })}

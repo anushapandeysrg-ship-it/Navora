@@ -3,8 +3,10 @@
 import { prisma } from '../config/database.js';
 import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
-import { Point, pointAlong } from '../utils/geo.js';
+import { Point, pointAlong, travelledPath } from '../utils/geo.js';
 import { emitToOrg } from '../sockets/index.js';
+import { recordStatus } from './orderHistory.js';
+import { notify } from './notify.js';
 import { syncDispatch } from './dispatchService.js';
 
 interface Geometry {
@@ -15,13 +17,13 @@ interface Geometry {
 
 /** Progress is 0 to 1. Simulated time runs SIM_SPEEDUP times faster than real time. */
 export function progressOf(startedAt: Date, durationMin: number, now = Date.now()) {
-  return Math.min(1, ((now - startedAt.getTime()) * env.SIM_SPEEDUP) / (durationMin * 60_000));
+  return Math.min(1, Math.max(0, (now - startedAt.getTime()) * env.SIM_SPEEDUP) / (durationMin * 60_000));
 }
 
 function activeDispatches(organizationId?: string) {
   return prisma.dispatch.findMany({
     where: { organizationId, status: 'ACTIVE' },
-    include: { order: true, route: true, driver: true },
+    include: { order: true, route: true, driver: true, organization: { select: { simulationPausedAt: true } } },
   });
 }
 
@@ -39,17 +41,19 @@ export async function getFleet(organizationId: string) {
     let trip = null;
     if (d) {
       const geometry = d.route!.geometryJson as unknown as Geometry;
-      const progress = progressOf(d.route!.startedAt!, d.route!.durationMin ?? 1);
+      const progress = progressOf(d.route!.startedAt!, d.route!.durationMin ?? 1, d.organization.simulationPausedAt?.getTime());
       const etaMin = Math.ceil((1 - progress) * (d.route!.durationMin ?? 1));
       trip = {
         orderNumber: d.order.orderNumber,
         customerName: d.order.customerName,
         status: d.order.status,
         path: geometry.coordinates,
+        travelled: travelledPath(geometry.coordinates, progress),
         straight: geometry.straight,
         distanceKm: d.route!.distanceKm,
         durationMin: d.route!.durationMin,
         etaMin,
+        progress: Math.round(progress * 100),
         late: !!d.order.scheduledAt && Date.now() + etaMin * 60_000 > d.order.scheduledAt.getTime(),
         pickup: [d.order.pickupLongitude, d.order.pickupLatitude] as Point,
         dropoff: [d.order.deliveryLongitude, d.order.deliveryLatitude] as Point,
@@ -59,6 +63,7 @@ export async function getFleet(organizationId: string) {
       id: v.id,
       plateNumber: v.plateNumber,
       status: v.status,
+      lastLocationAt: v.lastLocationAt,
       driver: v.driver ? `${v.driver.firstName} ${v.driver.lastName}` : null,
       position:
         v.currentLongitude != null && v.currentLatitude != null
@@ -72,7 +77,7 @@ export async function getFleet(organizationId: string) {
 /** Moves every active vehicle and advances its order at pickup and drop-off. */
 export async function simulateTick() {
   for (const d of await activeDispatches()) {
-    if (!d.route?.startedAt) continue;
+    if (!d.route?.startedAt || d.organization.simulationPausedAt) continue;
     const geometry = d.route.geometryJson as unknown as Geometry;
     const progress = progressOf(d.route.startedAt, d.route.durationMin ?? 1);
     const [lng, lat] = pointAlong(geometry.coordinates, progress);
@@ -80,23 +85,20 @@ export async function simulateTick() {
       where: { id: d.vehicleId },
       data: { currentLongitude: lng, currentLatitude: lat, lastLocationAt: new Date() },
     });
-    emitToOrg(d.organizationId, 'vehicle:location', { vehicleId: d.vehicleId, position: [lng, lat] });
+    emitToOrg(d.organizationId, 'vehicle:location', {
+      vehicleId: d.vehicleId, position: [lng, lat], at: new Date().toISOString(),
+    });
 
     if (progress >= 1) {
       await prisma.order.update({ where: { id: d.orderId }, data: { status: 'DELIVERED', deliveredAt: new Date() } });
+      await recordStatus(d.orderId, 'DELIVERED');
       await syncDispatch(d.organizationId, d.orderId, 'DELIVERED');
-      await prisma.notification.create({
-        data: {
-          organizationId: d.organizationId, type: 'SUCCESS', relatedEntity: `order:${d.orderId}`,
-          title: `${d.order.orderNumber} delivered`,
-          message: `${d.driver.firstName} delivered the order to ${d.order.customerName}.`,
-        },
-      });
-    } else if (progress >= geometry.pickupFraction && d.order.status !== 'IN_TRANSIT') {
+    } else if (progress >= geometry.pickupFraction && (d.order.status === 'ASSIGNED' || d.order.status === 'PICKED_UP')) {
       await prisma.order.update({
         where: { id: d.orderId },
         data: { status: 'IN_TRANSIT', pickedUpAt: d.order.pickedUpAt ?? new Date() },
       });
+      await recordStatus(d.orderId, 'IN_TRANSIT');
       emitToOrg(d.organizationId, 'dispatch:changed');
     }
   }
@@ -105,13 +107,14 @@ export async function simulateTick() {
 /** One notification per order that is overdue, or whose ETA is past its deadline. */
 export async function detectDelays() {
   const orders = await prisma.order.findMany({
-    where: { status: { in: ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'] }, scheduledAt: { not: null } },
-    include: { dispatch: { include: { route: true } } },
+    where: { status: { in: ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'DELAYED'] }, scheduledAt: { not: null } },
+    include: { dispatch: { include: { route: true } }, organization: { select: { simulationPausedAt: true } } },
   });
   for (const order of orders) {
     const route = order.dispatch?.status === 'ACTIVE' ? order.dispatch.route : null;
     const remaining = route?.startedAt
-      ? (1 - progressOf(route.startedAt, route.durationMin ?? 1)) * (route.durationMin ?? 1) * 60_000
+      ? (1 - progressOf(route.startedAt, route.durationMin ?? 1, order.organization.simulationPausedAt?.getTime())) *
+        (route.durationMin ?? 1) * 60_000
       : 0;
     const overdue = Date.now() > order.scheduledAt!.getTime();
     if (!overdue && Date.now() + remaining <= order.scheduledAt!.getTime()) continue;
@@ -120,13 +123,61 @@ export async function detectDelays() {
     if (await prisma.notification.findFirst({ where: { relatedEntity } })) continue;
     await prisma.notification.create({
       data: {
-        organizationId: order.organizationId, relatedEntity,
+        organizationId: order.organizationId, relatedEntity, category: 'DELAYED',
         type: overdue ? 'ALERT' : 'WARNING',
         title: `${order.orderNumber} ${overdue ? 'is overdue' : 'is at risk'}`,
         message: `${order.customerName}: ${overdue ? 'the delivery time has passed.' : 'the estimated arrival is after the delivery time.'}`,
       },
     });
     emitToOrg(order.organizationId, 'dispatch:changed');
+  }
+}
+
+export async function isSimulationRunning(organizationId: string) {
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId } });
+  return !org.simulationPausedAt;
+}
+
+/** Stopping freezes vehicles; resuming shifts start times so they continue from the same spot. */
+export async function setSimulationRunning(organizationId: string, running: boolean) {
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId } });
+  const pausedAt = org.simulationPausedAt;
+  if (running === !pausedAt) return { running };
+
+  const now = Date.now();
+  if (running) {
+    const routes = await prisma.route.findMany({ where: { organizationId, status: 'ACTIVE', startedAt: { not: null } } });
+    await prisma.$transaction([
+      ...routes.map((r) =>
+        prisma.route.update({
+          where: { id: r.id },
+          // A trip dispatched during the stop simply starts now
+          data: { startedAt: new Date(Math.min(now, r.startedAt!.getTime() + (now - pausedAt!.getTime()))) },
+        })
+      ),
+      prisma.organization.update({ where: { id: organizationId }, data: { simulationPausedAt: null } }),
+    ]);
+  } else {
+    await prisma.organization.update({ where: { id: organizationId }, data: { simulationPausedAt: new Date(now) } });
+  }
+  emitToOrg(organizationId, 'dispatch:changed');
+  return { running };
+}
+
+/** One notification per vehicle and due date, a week ahead. */
+export async function detectMaintenanceDue() {
+  const vehicles = await prisma.vehicle.findMany({
+    where: { isActive: true, maintenanceDueAt: { lte: new Date(Date.now() + 7 * 86_400_000) } },
+  });
+  for (const v of vehicles) {
+    const due = v.maintenanceDueAt!.toISOString().slice(0, 10);
+    const relatedEntity = `vehicle:${v.id}`;
+    const title = `${v.plateNumber} maintenance due ${due}`;
+    if (await prisma.notification.findFirst({ where: { relatedEntity, title } })) continue;
+    await notify(v.organizationId, {
+      category: 'MAINTENANCE', type: 'WARNING', relatedEntity, title,
+      message: `${v.make} ${v.model} needs service.`,
+    });
   }
 }
 
@@ -138,7 +189,10 @@ export function startSimulator() {
     busy = true;
     try {
       await simulateTick();
-      if (ticks++ % 20 === 0) await detectDelays();
+      if (ticks++ % 20 === 0) {
+        await detectDelays();
+        await detectMaintenanceDue();
+      }
     } catch (err) {
       logger.error('Simulator tick failed', { message: (err as Error).message });
     } finally {

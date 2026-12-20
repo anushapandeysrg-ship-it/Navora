@@ -7,7 +7,7 @@ import type { Payload } from '../../services/resources';
 export interface Field {
   name: string;
   label: string;
-  type?: 'text' | 'email' | 'number' | 'datetime-local';
+  type?: 'text' | 'email' | 'number' | 'date' | 'datetime-local';
   options?: { value: string; label: string }[];
   optional?: boolean;
 }

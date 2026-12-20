@@ -2,10 +2,10 @@
 import { prisma } from '../config/database.js';
 import { AppError } from '../middleware/errorHandler.js';
 
-export async function listNotifications(organizationId: string) {
+export async function listNotifications(organizationId: string, category?: string, unreadOnly = false) {
   const [items, unreadCount] = await Promise.all([
     prisma.notification.findMany({
-      where: { organizationId },
+      where: { organizationId, category, ...(unreadOnly && { isRead: false }) },
       orderBy: { createdAt: 'desc' },
       take: 50,
     }),

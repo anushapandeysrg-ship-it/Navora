@@ -1,142 +1,36 @@
-# NAVORA — Architecture Documentation
-
-## System Architecture
-
-NAVORA is structured as a monorepo containing three primary concerns:
-1. **Frontend** — React SPA served by Vite (dev) or Nginx (prod)
-2. **Backend** — Express.js REST API + Socket.IO server
-3. **Database** — PostgreSQL 16 with PostGIS extension
-
----
-
-## Request Flow
+# NAVORA Architecture
 
 ```
-Browser
-  │
-  ▼
-React SPA (port 5173)
-  │── REST API calls → Axios → GET/POST/PUT /api/v1/*
-  │── WebSocket → Socket.IO Client → Real-time events
-  │
-  ▼
-Express Server (port 8000)
-  │── Routes → Controllers → Services → Repositories
-  │── Socket.IO → Namespaces → Event handlers
-  │── JWT Middleware → Authentication check
-  │── Zod Middleware → Request validation
-  │
-  ▼
-PostgreSQL (port 5432)
-  │── Prisma Client → Type-safe queries
-  │── PostGIS → Geospatial operations
-  │── Migrations → Schema versioning
+React SPA (Vite) ── REST /api/v1 ──▶ Express API ── Prisma ──▶ PostgreSQL
+        ▲                               │  │
+        └────────── Socket.IO ──────────┘  ├──▶ OSRM (routing)
+                                           └──▶ Gemini (copilot, optional)
 ```
 
----
+## Layout
 
-## Backend Layer Responsibilities
+| Path | Contents |
+|---|---|
+| `backend/src/routes` | Endpoints, Zod validation, role checks |
+| `backend/src/services` | Dispatch, matching, routing, simulation, calendar, notifications, copilot |
+| `backend/src/middleware` | Authentication, errors, logging |
+| `backend/prisma` | Schema, migrations, seed |
+| `frontend/src` | `pages`, `components`, `hooks`, `services`, `types`, `styles` |
 
-| Layer | File location | Responsibility |
-|---|---|---|
-| Routes | `src/routes/` | URL mapping, middleware attachment |
-| Controllers | `src/controllers/` | HTTP request/response handling |
-| Services | `src/services/` | Business logic, orchestration |
-| Repositories | `src/repositories/` | Data access patterns (Prisma) |
-| Middleware | `src/middleware/` | Auth, validation, error handling |
-| Validators | `src/validators/` | Zod schemas for input validation |
-| Sockets | `src/sockets/` | Socket.IO event handlers |
-| Config | `src/config/` | Env validation, DB client singleton |
-| Utils | `src/utils/` | Logger, response helpers |
+Simple resources query Prisma directly from their route; logic shared between callers lives in services. Only authentication has a separate controller and validator file.
 
-**Rule:** Business logic never lives in controllers. Controllers only handle HTTP concerns.
+## Key decisions
 
----
+- **Dispatch is deterministic.** Eligibility and scoring are TypeScript. The AI may suggest, but the backend validates every assignment again.
+- **No double booking.** Assignment runs in a transaction with conditional updates, so only one of two simultaneous claims succeeds.
+- **Simulated GPS is computed from time.** Position follows from the route and its start time. No location history is written, which keeps the database small. Simulated time runs `SIM_SPEEDUP` (default 10) times faster than real time.
+- **Derived calendar entries.** Deliveries, dispatches and maintenance are read from their records, not copied into the calendar.
+- **One server process.** The simulator runs inside the API, so running several instances would need it moved to a single worker.
 
-## Authentication Flow
+## Real time
 
-```
-POST /api/v1/auth/login
-  ├── Zod validates email + password
-  ├── Prisma fetches user by email
-  ├── Argon2 verifies password (constant-time)
-  ├── JWT signed with HS256 (15m expiry)
-  └── Returns { user, accessToken }
+Sockets authenticate with the JWT and join only their organization's room. Events: `vehicle:location`, `dispatch:changed`, `notification`. The web app listens to the first two on the Live Fleet page. Elsewhere it polls (dashboard and notifications every 30 seconds).
 
-Frontend stores token in localStorage
-Axios interceptor attaches Bearer token to every request
-Middleware verifies token on protected routes
-req.user populated with { id, organizationId, email, role }
-```
+## Security
 
----
-
-## Real-time Architecture (Phase 4)
-
-```
-GPS Simulator (backend service)
-  │── Emits location updates every 5s
-  │── Stores to vehicle_locations table
-  │── Broadcasts to Socket.IO org room
-
-Socket.IO Server
-  │── Namespace: / (default)
-  │── Room: org:{organizationId} (org-scoped)
-  │── Event: vehicle:location → { vehicleId, lat, lng, speed }
-  │── Event: order:status → { orderId, status }
-  │── Event: dispatch:update → { dispatchId, status }
-
-React Frontend
-  │── Socket.IO client connects on app load
-  │── Joins org room after authentication
-  │── Updates React Query cache on events
-  │── Leaflet map re-renders vehicle markers
-```
-
----
-
-## Database Design Principles
-
-1. **UUID primary keys** — globally unique, safer than sequential integers for APIs
-2. **Soft deletes via isActive** — preserve history for audit and analytics
-3. **Timestamps** — all tables have `createdAt` and `updatedAt`
-4. **Indexes** — on all foreign keys and frequently filtered columns
-5. **Enums** — strict type safety for status and role fields
-6. **AuditLog** — immutable record of all significant actions
-7. **Multi-org** — `organizationId` on all business entities
-
----
-
-## Security Considerations
-
-- Passwords hashed with Argon2id (memory-hard, resistant to GPU attacks)
-- JWT access tokens expire in 15 minutes
-- Role-based access control enforced server-side
-- Zod validation on all API inputs
-- Helmet.js HTTP security headers
-- CORS restricted to known frontend origin
-- AI API keys stored server-side only
-- No sensitive data in JWT payload (only user ID, org ID, role)
-
----
-
-## Deployment Architecture (Phase 6 target)
-
-```
-                    ┌─────────────────┐
-                    │   Load Balancer  │
-                    └────────┬────────┘
-                             │
-              ┌──────────────┴──────────────┐
-              │                             │
-    ┌─────────▼──────────┐       ┌──────────▼──────────┐
-    │  Frontend (Nginx)   │       │   Backend (Node.js)  │
-    │  React SPA + CDN   │       │   Multiple instances │
-    └────────────────────┘       └──────────┬──────────┘
-                                            │
-                              ┌─────────────▼─────────────┐
-                              │   PostgreSQL (Primary)      │
-                              │   + PostGIS extension       │
-                              │   + Read replica            │
-                              └────────────────────────────┘
-```
+Argon2 password hashing, short-lived JWT access tokens (stored in the browser's localStorage), server-side roles (`ADMIN`, `OPERATIONS_MANAGER`, `DISPATCHER`, `VIEWER`), Zod on inputs, Helmet, CORS limited to the web origin, rate limit on authentication, secrets only on the backend, audit log for changes.

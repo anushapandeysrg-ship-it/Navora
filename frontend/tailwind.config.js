@@ -10,15 +10,15 @@ export default {
       colors: {
         // Brand colors
         'wine':       '#713C42',
-        'espresso':   '#46332F',
-        'blush':      '#E8A0AE',
-        'rose':       '#D95F76',
+        'espresso':   '#49352F',
+        'blush':      '#E9A3B2',
+        'rose':       '#D95768',
         'terracotta': '#E98952',
-        'golden':     '#F2BD59',
+        'golden':     '#F2B84B',
 
         // Surfaces
-        'bg-base':    '#F3E5D5',
-        'bg-surface': '#FFF9F3',
+        'bg-base':    '#F5E9DC',
+        'bg-surface': '#FFF9F2',
 
         // Utility
         'navora-border':  '#E7D5C8',

@@ -2,25 +2,57 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate } from '../middleware/authenticate.js';
-import { assignOrder, findCandidates } from '../services/dispatchService.js';
-import { getFleet } from '../services/fleetService.js';
+import {
+  assignmentHistory, assignOrder, getOptions, rejectRecommendation, routeOptions,
+} from '../services/dispatchService.js';
+import { getFleet, isSimulationRunning, setSimulationRunning } from '../services/fleetService.js';
 import { canOperate, handle } from '../utils/crud.js';
 
 export const dispatchesRouter = Router();
 dispatchesRouter.use(authenticate);
 
-const assignment = z.object({ orderId: z.string().min(1), driverId: z.string().min(1) });
+const assignment = z.object({
+  orderId: z.string().min(1),
+  driverId: z.string().min(1),
+  vehicleId: z.string().min(1).optional(),
+  routeOption: z.number().int().min(0).max(3).optional(),
+});
+const rejection = assignment.pick({ orderId: true, driverId: true });
+const orderId = z.string().min(1);
 
 dispatchesRouter.get('/fleet', handle((req) => getFleet(req.user!.organizationId)));
 
-dispatchesRouter.get('/candidates', canOperate, handle((req) =>
-  findCandidates(req.user!.organizationId, z.string().parse(req.query.orderId))
+dispatchesRouter.get('/simulation', handle(async (req) => ({
+  running: await isSimulationRunning(req.user!.organizationId),
+})));
+
+dispatchesRouter.post('/simulation', canOperate, handle((req) =>
+  setSimulationRunning(req.user!.organizationId, z.object({ running: z.boolean() }).parse(req.body).running)
 ));
 
+dispatchesRouter.get('/options', canOperate, handle((req) =>
+  getOptions(req.user!.organizationId, orderId.parse(req.query.orderId))
+));
+
+dispatchesRouter.get('/route-options', canOperate, handle((req) =>
+  routeOptions(req.user!.organizationId, orderId.parse(req.query.orderId))
+));
+
+dispatchesRouter.get('/history', handle((req) =>
+  assignmentHistory(req.user!.organizationId, orderId.parse(req.query.orderId))
+));
+
+// Assigns a pending order, or reassigns one that has not been picked up
 dispatchesRouter.post('/', canOperate, handle((req) => {
-  const { orderId, driverId } = assignment.parse(req.body);
-  return assignOrder(req.user!.organizationId, req.user!.id, orderId, driverId);
+  const { orderId, driverId, ...options } = assignment.parse(req.body);
+  return assignOrder(req.user!.organizationId, req.user!.id, orderId, driverId, false, options);
 }, 201));
+
+dispatchesRouter.post('/reject', canOperate, handle(async (req) => {
+  const data = rejection.parse(req.body);
+  await rejectRecommendation(req.user!.organizationId, req.user!.id, data.orderId, data.driverId);
+  return data;
+}));
 
 dispatchesRouter.get('/', handle((req) =>
   prisma.dispatch.findMany({

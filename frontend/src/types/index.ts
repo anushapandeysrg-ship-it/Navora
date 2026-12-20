@@ -2,9 +2,9 @@
 // types/index.ts — Shared frontend types
 // =============================================================================
 
-export type OrderStatus = 'PENDING' | 'ASSIGNED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED' | 'CANCELLED';
+export type OrderStatus = 'PENDING' | 'ASSIGNED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELAYED' | 'DELIVERED' | 'FAILED' | 'CANCELLED';
 export type OrderPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
-export type DriverStatus = 'AVAILABLE' | 'ON_DELIVERY' | 'OFF_DUTY' | 'SUSPENDED';
+export type DriverStatus = 'AVAILABLE' | 'ON_DELIVERY' | 'ON_DUTY' | 'UNAVAILABLE' | 'OFF_DUTY' | 'SUSPENDED';
 export type VehicleStatus = 'ACTIVE' | 'IN_MAINTENANCE' | 'RETIRED' | 'ASSIGNED';
 export type VehicleType = 'MOTORCYCLE' | 'CAR' | 'VAN' | 'TRUCK' | 'CARGO_TRUCK';
 export type UserRole = 'ADMIN' | 'OPERATIONS_MANAGER' | 'DISPATCHER' | 'VIEWER';
@@ -75,6 +75,8 @@ export type NotificationType = 'INFO' | 'WARNING' | 'ALERT' | 'SUCCESS' | 'ERROR
 export interface Notification {
   id: string;
   type: NotificationType;
+  category: string;
+  relatedEntity: string | null;
   title: string;
   message: string;
   isRead: boolean;

@@ -16,6 +16,8 @@ import { AnalyticsPage } from './pages/AnalyticsPage';
 import { DispatchPage } from './pages/DispatchPage';
 import { RoutesPage } from './pages/RoutesPage';
 import { AICopilotPage } from './pages/AICopilotPage';
+import { CalendarPage } from './pages/CalendarPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { LiveFleetPage } from './pages/LiveFleetPage';
 import { ProfilePage } from './pages/ProfilePage';
 import {
@@ -44,6 +46,8 @@ export default function App() {
             <Route path="/analytics"   element={<AnalyticsPage />} />
             <Route path="/copilot"     element={<AICopilotPage />} />
             <Route path="/settings"    element={<SettingsPage />} />
+            <Route path="/calendar"    element={<CalendarPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/profile"     element={<ProfilePage />} />
           </Route>
         </Route>
