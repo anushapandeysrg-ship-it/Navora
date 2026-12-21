@@ -25,7 +25,7 @@ GPS positions are **simulated** from each route. No real devices or live traffic
 
 React 18, TypeScript, Vite, Tailwind, TanStack Query, Leaflet, Recharts · Express, Prisma, Socket.IO, Zod · PostgreSQL 16 (PostGIS image) · Vitest, Testing Library, Supertest
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/WHAT_IF_SIMULATOR.md](docs/WHAT_IF_SIMULATOR.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/WHAT_IF_SIMULATOR.md](docs/WHAT_IF_SIMULATOR.md), [docs/DELIVERY_RISK_ENGINE.md](docs/DELIVERY_RISK_ENGINE.md), [docs/EXPLAINABLE_DISPATCH.md](docs/EXPLAINABLE_DISPATCH.md), [docs/SMART_DELIVERY_BATCHING.md](docs/SMART_DELIVERY_BATCHING.md), [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md), [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md).
 
 ## Run locally
 

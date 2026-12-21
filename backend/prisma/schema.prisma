@@ -134,6 +134,17 @@ model Organization {
 
   simulationPausedAt DateTime? // set while the GPS simulation is stopped
 
+  // Delivery risk monitoring
+  riskIntervalMin Int       @default(5)
+  riskNotifyLevel String    @default("HIGH") // notify at this level or worse
+  riskLastRunAt   DateTime?
+
+  // Dispatch scoring weights (null = defaults), see services/dispatchWeights.ts
+  dispatchWeights Json?
+  deliveryBatches DeliveryBatch[]
+  riskAssessments DeliveryRiskAssessment[]
+  batchStops      DeliveryBatchStop[]
+
   calendarEvents CalendarEvent[]
   @@map("organizations")
 }
@@ -284,6 +295,8 @@ model Order {
 
   organization Organization @relation(fields: [organizationId], references: [id])
   dispatch     Dispatch?
+  riskAssessments DeliveryRiskAssessment[]
+  batchStops      DeliveryBatchStop[]
 
   statusHistory OrderStatusHistory[]
 
@@ -313,9 +326,11 @@ model Dispatch {
   cancelledAt    DateTime?
   cancelReason   String?
   aiAssisted     Boolean        @default(false)
+  batchId        String? // set when the order travels in an approved delivery batch
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
+  batch        DeliveryBatch? @relation(fields: [batchId], references: [id])
   organization Organization @relation(fields: [organizationId], references: [id])
   order        Order        @relation(fields: [orderId], references: [id])
   driver       Driver       @relation(fields: [driverId], references: [id])
@@ -489,4 +504,92 @@ model CalendarEvent {
 
   @@index([organizationId, startAt])
   @@map("calendar_events")
+}
+
+// ---------------------------------------------------------------------------
+// DeliveryRiskAssessment — history of explainable risk scores per order.
+// A row is written when the level changes or the score moves by 5 or more.
+// ---------------------------------------------------------------------------
+model DeliveryRiskAssessment {
+  id                 String    @id @default(uuid())
+  organizationId     String
+  orderId            String
+  score              Int
+  level              String // LOW | MEDIUM | HIGH | CRITICAL
+  breakdown          Json // [{ key, label, points, max, detail }]
+  reasons            Json // string[]
+  actions            Json // string[]
+  projectedArrivalAt DateTime?
+  deadlineAt         DateTime?
+  assessedAt         DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  order        Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, assessedAt])
+  @@index([orderId, assessedAt])
+  @@map("delivery_risk_assessments")
+}
+
+// ---------------------------------------------------------------------------
+// DeliveryBatch — a proposed or approved group of orders for one driver and vehicle,
+// delivered on a single multi-stop route. Proposals are created by the batching engine
+// and only a manager's approval turns them into dispatches.
+// ---------------------------------------------------------------------------
+enum BatchStatus {
+  PROPOSED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model DeliveryBatch {
+  id             String      @id @default(uuid())
+  organizationId String
+  status         BatchStatus @default(PROPOSED)
+  driverId       String?
+  vehicleId      String?
+  loadKg         Float       @default(0)
+  capacityKg     Float?
+  distanceKm     Float // planned multi-stop distance
+  durationMin    Int // planned multi-stop time
+  separateKm     Float // the same orders as separate trips (estimate)
+  separateMin    Int
+  routeEstimated Boolean     @default(true)
+  summary        Json // reasons, method and warnings
+  createdById    String
+  decidedById    String?
+  decidedAt      DateTime?
+  decisionNote   String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id])
+  stops        DeliveryBatchStop[]
+  dispatches   Dispatch[]
+
+  @@index([organizationId, status])
+  @@map("delivery_batches")
+}
+
+model DeliveryBatchStop {
+  id             String        @id @default(uuid())
+  batchId        String
+  organizationId String
+  orderId        String
+  type           String // PICKUP | DELIVERY
+  sequence       Int
+  latitude       Float
+  longitude      Float
+  etaMin         Int // minutes after the route starts
+  deadlineAt     DateTime?
+  slackMin       Int? // deadline minus ETA, deliveries only
+
+  batch        DeliveryBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  organization Organization  @relation(fields: [organizationId], references: [id])
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([batchId, sequence])
+  @@index([orderId])
+  @@map("delivery_batch_stops")
 }

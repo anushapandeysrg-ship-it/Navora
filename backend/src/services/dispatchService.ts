@@ -6,13 +6,16 @@ import { emitToOrg } from '../sockets/index.js';
 import { recordStatus } from './orderHistory.js';
 import { findLegs, planRoute } from './routing.js';
 import { rankCandidates } from './matching.js';
+import { getWeights } from './dispatchWeights.js';
 
 // Drivers in any other state cannot take new orders
 export const ASSIGNABLE: DriverStatus[] = ['AVAILABLE', 'ON_DUTY'];
+/** Window for the fairness factor and report */
+export const FAIRNESS_DAYS = 7;
 const taken = () => new AppError('The order or driver is no longer available', 409, 'NOT_AVAILABLE');
 
 /** Pending orders can be dispatched; assigned ones can be moved until pickup. */
-async function findDispatchable(organizationId: string, id: string) {
+export async function findDispatchable(organizationId: string, id: string) {
   const order = await prisma.order.findFirst({ where: { id, organizationId }, include: { dispatch: true } });
   if (!order) throw new AppError('Order not found', 404, 'NOT_FOUND');
   const current = order.dispatch?.status === 'ACTIVE' ? order.dispatch : null;
@@ -25,12 +28,12 @@ async function findDispatchable(organizationId: string, id: string) {
 
 export type DispatchOrder = Awaited<ReturnType<typeof findDispatchable>>['order'];
 
-const positionOf = (v: { currentLongitude: number | null; currentLatitude: number | null }): Point | null =>
+export const positionOf = (v: { currentLongitude: number | null; currentLatitude: number | null }): Point | null =>
   v.currentLongitude != null && v.currentLatitude != null ? [v.currentLongitude, v.currentLatitude] : null;
 
 /** Drivers who may take work, and vehicles that are free and in service. */
 export async function eligible(organizationId: string) {
-  const [drivers, vehicles] = await Promise.all([
+  const [drivers, vehicles, weights, recentRows] = await Promise.all([
     prisma.driver.findMany({
       where: { organizationId, isActive: true, status: { in: ASSIGNABLE } },
       include: { vehicle: true },
@@ -41,17 +44,26 @@ export async function eligible(organizationId: string) {
         dispatches: { none: { status: 'ACTIVE' } },
       },
     }),
+    getWeights(organizationId),
+    prisma.dispatch.groupBy({
+      by: ['driverId'],
+      where: { organizationId, status: { not: 'CANCELLED' }, assignedAt: { gte: new Date(Date.now() - FAIRNESS_DAYS * 86_400_000) } },
+      _count: { _all: true },
+    }),
   ]);
-  return { drivers, vehicles };
+  const recent = new Map(recentRows.map((r) => [r.driverId, r._count._all]));
+  return { drivers, vehicles, weights, recent };
 }
 
-export function rank(order: DispatchOrder, { drivers, vehicles }: Awaited<ReturnType<typeof eligible>>) {
-  // A driver without a vehicle is offered the smallest spare one that fits
+type Pool = Awaited<ReturnType<typeof eligible>>;
+
+/** Driver and vehicle pairs who could take a load: a driver without a vehicle is offered the smallest spare one that fits. */
+export function buildPairs(weightKg: number | null, { drivers, vehicles, recent }: Pool) {
   const spare = vehicles
-    .filter((v) => !v.driverId && (!order.weightKg || v.capacityKg >= order.weightKg))
+    .filter((v) => !v.driverId && (!weightKg || v.capacityKg >= weightKg))
     .sort((a, b) => a.capacityKg - b.capacityKg)[0];
 
-  const pairs = drivers.flatMap((d) => {
+  return drivers.flatMap((d) => {
     const vehicle = d.vehicle ? vehicles.find((v) => v.id === d.vehicle!.id) : spare;
     if (!vehicle) return [];
     return [{
@@ -63,8 +75,14 @@ export function rank(order: DispatchOrder, { drivers, vehicles }: Awaited<Return
       position: positionOf(vehicle),
       totalDeliveries: d.totalDeliveries,
       onTimeDeliveries: d.onTimeDeliveries,
+      recentAssignments: recent.get(d.id) ?? 0,
     }];
   });
+}
+
+export function rank(order: DispatchOrder, pool: Pool) {
+  const { weights } = pool;
+  const pairs = buildPairs(order.weightKg, pool);
 
   return rankCandidates(pairs, {
     pickup: [order.pickupLongitude, order.pickupLatitude],
@@ -72,11 +90,11 @@ export function rank(order: DispatchOrder, { drivers, vehicles }: Awaited<Return
     weightKg: order.weightKg,
     priority: order.priority,
     deadline: order.scheduledAt,
-  });
+  }, Date.now(), weights);
 }
 
 /** Drivers whose recommendation was rejected for this order. */
-async function rejectedDrivers(organizationId: string, orderId: string) {
+export async function rejectedDrivers(organizationId: string, orderId: string) {
   const logs = await prisma.auditLog.findMany({
     where: { organizationId, entityType: 'Recommendation', entityId: orderId },
     select: { newData: true },
@@ -141,6 +159,8 @@ export interface AssignOptions {
   routeOption?: number;
   /** Set when the manager approved a what-if simulation; the order must be unchanged since */
   via?: 'simulation';
+  /** Why the manager did not follow the top recommendation (kept in the audit log) */
+  overrideReason?: string;
 }
 
 export async function assignOrder(
@@ -156,7 +176,8 @@ export async function assignOrder(
   if (!driver) throw taken();
 
   // Every choice, manual or recommended, is validated again here
-  const vehicleId = options.vehicleId ?? rank(order, pool).find((c) => c.driverId === driverId)?.vehicleId;
+  const ranking = rank(order, pool);
+  const vehicleId = options.vehicleId ?? ranking.find((c) => c.driverId === driverId)?.vehicleId;
   const vehicle = pool.vehicles.find((v) => v.id === vehicleId);
   if (!vehicle) throw new AppError('No free vehicle is available for this driver and load', 409, 'NO_VEHICLE');
   if (order.weightKg && vehicle.capacityKg < order.weightKg) {
@@ -227,6 +248,14 @@ export async function assignOrder(
         newData: {
           driverId, vehicleId: vehicle.id, driver: `${driver.firstName} ${driver.lastName}`, plate: vehicle.plateNumber,
           ...(options.via && { via: options.via }),
+          // What the system recommended at this moment, and whether the manager followed it
+          decision: {
+            recommendedDriverId: ranking[0]?.driverId ?? null, recommendedScore: ranking[0]?.score ?? null,
+            chosenRank: ranking.findIndex((c) => c.driverId === driverId) + 1 || null,
+            chosenScore: ranking.find((c) => c.driverId === driverId)?.score ?? null,
+            followedTop: ranking[0]?.driverId === driverId, weights: { ...pool.weights },
+            overrideReason: ranking[0]?.driverId === driverId ? null : options.overrideReason ?? null,
+          },
         },
       },
     });
@@ -246,6 +275,8 @@ export async function syncDispatch(organizationId: string, orderId: string, stat
   const now = new Date();
   const done = status === 'DELIVERED';
   const ended = done ? 'COMPLETED' : status === 'FAILED' ? 'FAILED' : 'CANCELLED';
+  // A driver carrying a batch stays on delivery until the last order is finished
+  const stillBusy = (await prisma.dispatch.count({ where: { driverId: dispatch.driverId, status: 'ACTIVE', id: { not: dispatch.id } } })) > 0;
   await prisma.$transaction([
     prisma.dispatch.update({
       where: { id: dispatch.id },
@@ -257,7 +288,7 @@ export async function syncDispatch(organizationId: string, orderId: string, stat
     }),
     prisma.driver.updateMany({
       where: { id: dispatch.driverId, status: 'ON_DELIVERY' },
-      data: { status: 'AVAILABLE', ...(done && { totalDeliveries: { increment: 1 } }) },
+      data: { ...(!stillBusy && { status: 'AVAILABLE' as const }), ...(done && { totalDeliveries: { increment: 1 } }) },
     }),
   ]);
   if (done) {

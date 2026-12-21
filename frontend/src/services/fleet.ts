@@ -21,6 +21,7 @@ export interface FleetVehicle {
     distanceKm: number;
     durationMin: number;
     etaMin: number;
+    batchOrders: number | null;
     progress: number;
     late: boolean;
     pickup: Point;
@@ -97,7 +98,7 @@ export const fleetApi = {
   async assignments(orderId: string) {
     return (await apiClient.get('/dispatches/history', { params: { orderId } })).data.data as AssignmentEntry[];
   },
-  async assign(input: { orderId: string; driverId: string; vehicleId?: string; routeOption?: number }) {
+  async assign(input: { orderId: string; driverId: string; vehicleId?: string; routeOption?: number; overrideReason?: string }) {
     await apiClient.post('/dispatches', input);
   },
   async reject(orderId: string, driverId: string) {

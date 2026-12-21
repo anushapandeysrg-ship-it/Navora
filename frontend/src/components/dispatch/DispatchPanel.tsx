@@ -6,6 +6,7 @@ import { errorMessage } from '../../services/errors';
 import { Candidate, fleetApi } from '../../services/fleet';
 import { dateTime } from '../../services/format';
 import { RoutePreview } from '../map/RoutePreview';
+import { WhyPanel } from './WhyPanel';
 import { inputClass } from '../resource/FormModal';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -17,6 +18,7 @@ export function DispatchPanel({ orderId, onDone }: { orderId: string; onDone: ()
   const [routeOption, setRouteOption] = useState(0);
   const [driverId, setDriverId] = useState('');
   const [vehicleId, setVehicleId] = useState('');
+  const [overrideReason, setOverrideReason] = useState('');
 
   const options = useQuery({ queryKey: ['dispatch-options', orderId], queryFn: () => fleetApi.options(orderId) });
   const routes = useQuery({ queryKey: ['route-options', orderId], queryFn: () => fleetApi.routeOptions(orderId), staleTime: Infinity });
@@ -26,7 +28,7 @@ export function DispatchPanel({ orderId, onDone }: { orderId: string; onDone: ()
     toast.error(errorMessage(err));
   };
   const assign = useMutation({
-    mutationFn: (choice: { driverId: string; vehicleId?: string }) => fleetApi.assign({ orderId, routeOption, ...choice }),
+    mutationFn: (choice: { driverId: string; vehicleId?: string }) => fleetApi.assign({ orderId, routeOption, ...choice, ...(overrideReason.trim() && { overrideReason: overrideReason.trim() }) }),
     onSuccess: async () => {
       toast.success('Order dispatched');
       onDone();
@@ -116,6 +118,8 @@ export function DispatchPanel({ orderId, onDone }: { orderId: string; onDone: ()
         )}
       </section>
 
+      <WhyPanel orderId={orderId} />
+
       <section className="navora-card p-4">
         <h2 className="font-heading font-semibold mb-2">Choose manually</h2>
         <div className="flex flex-wrap gap-2">
@@ -134,6 +138,12 @@ export function DispatchPanel({ orderId, onDone }: { orderId: string; onDone: ()
             Assign
           </Button>
         </div>
+        {candidates.length > 0 && (
+          <label className="block mt-3 text-xs font-medium">
+            Reason for not taking the top recommendation (optional, kept in the audit log)
+            <input className={`${inputClass} mt-1`} maxLength={300} value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} />
+          </label>
+        )}
       </section>
 
       <section className="navora-card overflow-hidden">

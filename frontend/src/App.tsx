@@ -15,6 +15,8 @@ import { VehiclesPage } from './pages/VehiclesPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { DispatchPage } from './pages/DispatchPage';
 import { WhatIfPage } from './pages/WhatIfPage';
+import { RiskPage } from './pages/RiskPage';
+import { BatchingPage } from './pages/BatchingPage';
 import { AICopilotPage } from './pages/AICopilotPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { NotificationsPage } from './pages/NotificationsPage';
@@ -40,6 +42,8 @@ export default function App() {
             <Route path="/orders"      element={<OrdersPage />} />
             <Route path="/dispatch"    element={<DispatchPage />} />
             <Route path="/simulator"   element={<WhatIfPage />} />
+            <Route path="/risk"        element={<RiskPage />} />
+            <Route path="/batching"    element={<BatchingPage />} />
             <Route path="/drivers"     element={<DriversPage />} />
             <Route path="/vehicles"    element={<VehiclesPage />} />
             {/* Routes were merged into Live Fleet; keep old links working */}

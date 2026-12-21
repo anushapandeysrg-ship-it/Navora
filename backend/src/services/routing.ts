@@ -49,3 +49,26 @@ export async function planRoute(from: Point, pickup: Point, dropoff: Point, opti
     straight: approach!.straight || delivery.straight,
   };
 }
+
+export interface MultiStopRoute {
+  coordinates: Point[];
+  distanceKm: number;
+  durationMin: number;
+  straight: boolean;
+}
+
+/** One road route through all points in order. Falls back to straight lines between them. */
+export async function planMultiStop(points: Point[]): Promise<MultiStopRoute> {
+  try {
+    const url = `${env.OSRM_BASE_URL}/route/v1/driving/${points.map((p) => p.join(',')).join(';')}?overview=simplified&geometries=geojson`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const { routes } = (await res.json()) as { routes?: { distance: number; duration: number; geometry: { coordinates: Point[] } }[] };
+    if (!routes?.length) throw new Error(`no route (HTTP ${res.status})`);
+    const r = routes[0]!;
+    return { coordinates: r.geometry.coordinates, distanceKm: r.distance / 1000, durationMin: Math.max(1, Math.round(r.duration / 60)), straight: false };
+  } catch (err) {
+    logger.warn(`Routing unavailable, using straight lines: ${(err as Error).message}`);
+    const km = points.slice(1).reduce((sum, p, i) => sum + distanceKm(points[i]!, p), 0);
+    return { coordinates: points, distanceKm: km, durationMin: Math.max(1, Math.round((km / CITY_KMH) * 60)), straight: true };
+  }
+}

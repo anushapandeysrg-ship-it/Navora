@@ -44,6 +44,7 @@ export function findBlockers(
 export function poolAfter(pool: Pool, driverId: string, vehicleId: string): Pool {
   const chosen = pool.drivers.find((d) => d.id === driverId);
   return {
+    ...pool,
     drivers: pool.drivers
       .filter((d) => d.id !== driverId)
       // A driver whose vehicle is taken has none until a spare is found
@@ -155,9 +156,11 @@ export async function simulate(organizationId: string, orderId: string, inputs?:
         position: e.position,
         totalDeliveries: e.driver.totalDeliveries,
         onTimeDeliveries: e.driver.onTimeDeliveries,
+        recentAssignments: pool.recent.get(e.driver.id) ?? 0,
       })),
       { pickup, dropoff, weightKg: order.weightKg, priority: order.priority, deadline },
-      now
+      now,
+      pool.weights
     ).map((r) => [r.driverId, r])
   );
 

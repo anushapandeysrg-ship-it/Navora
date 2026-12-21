@@ -22,6 +22,8 @@ const pageNames: Record<string, string> = {
   '/orders':     'Orders',
   '/dispatch':   'Dispatch',
   '/simulator':  'What-if Simulator',
+  '/risk':       'Delivery Risk',
+  '/batching':   'Smart Batching',
   '/drivers':    'Drivers',
   '/vehicles':   'Vehicles',
   '/analytics':  'Analytics',

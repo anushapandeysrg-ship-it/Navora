@@ -11,6 +11,7 @@ const CATEGORIES = [
   ['FAILED', 'Failed delivery'],
   ['DRIVER_UNAVAILABLE', 'Driver unavailable'],
   ['MAINTENANCE', 'Vehicle maintenance due'],
+  ['RISK', 'Delivery risk'],
 ] as const;
 
 export function NotificationsPage() {

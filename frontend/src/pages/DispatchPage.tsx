@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { DispatchPanel } from '../components/dispatch/DispatchPanel';
+import { ScoringRules } from '../components/dispatch/ScoringRules';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
@@ -21,6 +22,7 @@ export function DispatchPage() {
   const { canOperate } = useRole();
   const [status, setStatus] = useState('PENDING');
   const [orderId, setOrderId] = useState<string | null>(null);
+  const [tab, setTab] = useState<'assign' | 'rules'>('assign');
 
   const orders = useQuery({
     queryKey: ['orders', 'dispatch', status],
@@ -31,8 +33,17 @@ export function DispatchPage() {
   if (orders.isPending) return <Skeleton className="h-64" />;
   if (orders.isError) return <ErrorState title="Could not load orders" onRetry={() => void orders.refetch()} />;
 
+  const tabs = (
+    <div className="flex gap-2 lg:col-span-5" role="tablist" aria-label="Dispatch sections">
+      <Button role="tab" aria-selected={tab === 'assign'} variant={tab === 'assign' ? 'primary' : 'tertiary'} onClick={() => setTab('assign')}>Assign orders</Button>
+      <Button role="tab" aria-selected={tab === 'rules'} variant={tab === 'rules' ? 'primary' : 'tertiary'} onClick={() => setTab('rules')}>Scoring rules and fairness</Button>
+    </div>
+  );
+  if (tab === 'rules') return <div className="space-y-4">{tabs}<ScoringRules /></div>;
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 animate-fade-in content-start">
+      {tabs}
       <section className="navora-card overflow-hidden lg:col-span-2 self-start">
         <div className="flex gap-2 p-3 border-b border-navora-border">
           {TABS.map((t) => (

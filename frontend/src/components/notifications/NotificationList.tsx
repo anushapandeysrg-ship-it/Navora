@@ -30,7 +30,7 @@ function Icon({ type }: { type: NotificationType }) {
 function recordOf(entity: string | null) {
   const [kind, id] = entity?.split(':') ?? [];
   if (!id) return null;
-  if (kind === 'order' || kind === 'delay') return <OrderDetails id={id} />;
+  if (kind === 'order' || kind === 'delay' || kind === 'risk') return <OrderDetails id={id} />;
   if (kind === 'driver') return <DriverDetails id={id} />;
   if (kind === 'vehicle') return <VehicleDetails id={id} />;
   return null;

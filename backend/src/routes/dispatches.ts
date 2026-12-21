@@ -6,8 +6,10 @@ import {
   assignmentHistory, assignOrder, getOptions, rejectRecommendation, routeOptions,
 } from '../services/dispatchService.js';
 import { simulate } from '../services/simulationService.js';
+import { explainDispatch, getFairness } from '../services/explainService.js';
+import { getWeights, saveWeights, weightsSchema } from '../services/dispatchWeights.js';
 import { getFleet, isSimulationRunning, setSimulationRunning } from '../services/fleetService.js';
-import { canOperate, handle } from '../utils/crud.js';
+import { canManage, canOperate, handle } from '../utils/crud.js';
 
 export const dispatchesRouter = Router();
 dispatchesRouter.use(authenticate);
@@ -18,6 +20,7 @@ const assignment = z.object({
   vehicleId: z.string().min(1).optional(),
   routeOption: z.number().int().min(0).max(3).optional(),
   via: z.literal('simulation').optional(),
+  overrideReason: z.string().trim().max(300).optional(),
 });
 const simulation = z.object({
   orderId: z.string().min(1),
@@ -41,6 +44,16 @@ dispatchesRouter.post('/simulate', canOperate, handle((req) => {
   const { orderId, candidates } = simulation.parse(req.body);
   return simulate(req.user!.organizationId, orderId, candidates);
 }));
+
+// Read-only explanations, scoring rules and the fairness report
+dispatchesRouter.get('/explain', canOperate, handle((req) => explainDispatch(req.user!.organizationId, orderId.parse(req.query.orderId))));
+dispatchesRouter.get('/fairness', canOperate, handle((req) => {
+  const { days } = z.object({ days: z.coerce.number().int().min(1).max(90).default(7) }).parse(req.query);
+  return getFairness(req.user!.organizationId, days);
+}));
+dispatchesRouter.get('/weights', canOperate, handle((req) => getWeights(req.user!.organizationId)));
+dispatchesRouter.put('/weights', canManage, handle((req) => saveWeights(req.user!.organizationId, req.user!.id, weightsSchema.parse(req.body))));
+dispatchesRouter.post('/weights/reset', canManage, handle((req) => saveWeights(req.user!.organizationId, req.user!.id, null)));
 
 dispatchesRouter.get('/options', canOperate, handle((req) =>
   getOptions(req.user!.organizationId, orderId.parse(req.query.orderId))

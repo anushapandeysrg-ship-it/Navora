@@ -359,6 +359,31 @@ async function main() {
     });
   }
 
+  // Two clusters of orders that share an area, so delivery batching has something to group:
+  // a Koramangala warehouse sending to the east, and an ITPL hub sending around Whitefield
+  const clusters: [string, string, number, number, string, number, number, number, number][] = [
+    ['Koramangala Hub', 'Koramangala 5th Block', 12.9352, 77.6245, 'Indiranagar 12th Main', 12.9784, 77.6408, 18, 200],
+    ['Koramangala Hub', 'Koramangala 5th Block', 12.9358, 77.6251, 'Domlur', 12.9609, 77.6387, 25, 230],
+    ['Koramangala Hub', 'Koramangala 5th Block', 12.9349, 77.6239, 'HAL 2nd Stage', 12.9716, 77.6411, 12, 260],
+    ['Koramangala Hub', 'Koramangala 5th Block', 12.9355, 77.6247, 'Ejipura', 12.9387, 77.6298, 30, 190],
+    ['ITPL Hub', 'ITPL Main Road, Whitefield', 12.9855, 77.7363, 'Kundalahalli', 12.9698, 77.7165, 22, 210],
+    ['ITPL Hub', 'ITPL Main Road, Whitefield', 12.9861, 77.7371, 'Brookefield', 12.9654, 77.7176, 15, 240],
+    ['ITPL Hub', 'ITPL Main Road, Whitefield', 12.9849, 77.7358, 'Marathahalli Bridge', 12.9591, 77.6974, 28, 270],
+  ];
+  for (const [i, [customerName, pickupAddress, pickupLatitude, pickupLongitude, area, deliveryLatitude, deliveryLongitude, weightKg, dueMin]] of clusters.entries()) {
+    const orderNumber = `ORD-2024-4${String(i).padStart(2, '0')}`;
+    await prisma.order.upsert({
+      where: { orderNumber },
+      update: {},
+      create: {
+        organizationId: org.id, orderNumber, customerName: `${area} Customer`, priority: OrderPriority.NORMAL, weightKg,
+        status: OrderStatus.PENDING, scheduledAt: new Date(Date.now() + dueMin * 60 * 1000),
+        pickupAddress: `${customerName}, ${pickupAddress}, Bengaluru`, pickupLatitude, pickupLongitude,
+        deliveryAddress: `${area}, Bengaluru`, deliveryLatitude, deliveryLongitude,
+      },
+    });
+  }
+
   // More finished deliveries over the past two weeks, for charts and on-time history
   const areas: [string, number, number][] = [
     ['Koramangala', 12.9352, 77.6245], ['Indiranagar', 12.9719, 77.6412], ['HSR Layout', 12.9116, 77.6474],
@@ -382,7 +407,7 @@ async function main() {
       },
     });
   }
-  console.log('✅ Extra demo data: 6 drivers, 6 vehicles, 12 waiting orders, 24 past deliveries, service history');
+  console.log('✅ Extra demo data: 6 drivers, 6 vehicles, 19 waiting orders (7 in two batchable clusters), 24 past deliveries, service history');
 
   // Notifications are not seeded: the app creates them from real events.
 

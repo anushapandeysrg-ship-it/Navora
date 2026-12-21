@@ -13,6 +13,8 @@ interface Geometry {
   coordinates: Point[];
   pickupFraction: number;
   straight: boolean;
+  /** Present on the route of an approved delivery batch: where each pickup and delivery happens along the path */
+  stops?: { orderId: string; type: 'PICKUP' | 'DELIVERY'; fraction: number }[];
 }
 
 /** Progress is 0 to 1. Simulated time runs SIM_SPEEDUP times faster than real time. */
@@ -53,6 +55,7 @@ export async function getFleet(organizationId: string) {
         distanceKm: d.route!.distanceKm,
         durationMin: d.route!.durationMin,
         etaMin,
+        batchOrders: d.batchId ? dispatches.filter((x) => x.batchId === d.batchId).length : null,
         progress: Math.round(progress * 100),
         late: !!d.order.scheduledAt && Date.now() + etaMin * 60_000 > d.order.scheduledAt.getTime(),
         pickup: [d.order.pickupLongitude, d.order.pickupLatitude] as Point,
@@ -74,6 +77,34 @@ export async function getFleet(organizationId: string) {
   });
 }
 
+/** A batch route carries several orders: each is picked up and delivered as the vehicle passes its stop. */
+async function advanceBatch(organizationId: string, stops: NonNullable<Geometry['stops']>, progress: number) {
+  const orders = await prisma.order.findMany({
+    where: { organizationId, id: { in: [...new Set(stops.map((s) => s.orderId))] } },
+    select: { id: true, status: true, pickedUpAt: true },
+  });
+  const pickedUp = async (id: string) => {
+    await prisma.order.update({ where: { id }, data: { status: 'IN_TRANSIT', pickedUpAt: new Date() } });
+    await recordStatus(id, 'IN_TRANSIT');
+    emitToOrg(organizationId, 'dispatch:changed');
+  };
+  for (const stop of stops) {
+    if (stop.fraction > progress) break;
+    const order = orders.find((o) => o.id === stop.orderId);
+    if (!order) continue;
+    if (stop.type === 'PICKUP' && order.status === 'ASSIGNED') {
+      await pickedUp(order.id);
+      order.status = 'IN_TRANSIT';
+    } else if (stop.type === 'DELIVERY' && (order.status === 'ASSIGNED' || order.status === 'IN_TRANSIT' || order.status === 'PICKED_UP')) {
+      if (order.status === 'ASSIGNED') await pickedUp(order.id);
+      await prisma.order.update({ where: { id: order.id }, data: { status: 'DELIVERED', deliveredAt: new Date() } });
+      await recordStatus(order.id, 'DELIVERED');
+      await syncDispatch(organizationId, order.id, 'DELIVERED');
+      order.status = 'DELIVERED';
+    }
+  }
+}
+
 /** Moves every active vehicle and advances its order at pickup and drop-off. */
 export async function simulateTick() {
   for (const d of await activeDispatches()) {
@@ -89,6 +120,10 @@ export async function simulateTick() {
       vehicleId: d.vehicleId, position: [lng, lat], at: new Date().toISOString(),
     });
 
+    if (geometry.stops) {
+      await advanceBatch(d.organizationId, geometry.stops, progress);
+      continue;
+    }
     if (progress >= 1) {
       await prisma.order.update({ where: { id: d.orderId }, data: { status: 'DELIVERED', deliveredAt: new Date() } });
       await recordStatus(d.orderId, 'DELIVERED');

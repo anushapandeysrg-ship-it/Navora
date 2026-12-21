@@ -13,6 +13,8 @@ import { dispatchesRouter } from './dispatches.js';
 import { ordersRouter } from './orders.js';
 import { vehiclesRouter } from './vehicles.js';
 import { driversRouter } from './drivers.js';
+import { riskRouter } from './risk.js';
+import { batchesRouter } from './batches.js';
 
 export const apiRouter = Router();
 
@@ -29,6 +31,8 @@ apiRouter.use('/dispatches', dispatchesRouter);
 apiRouter.use('/orders', ordersRouter);
 apiRouter.use('/vehicles', vehiclesRouter);
 apiRouter.use('/drivers', driversRouter);
+apiRouter.use('/risk', riskRouter);
+apiRouter.use('/batches', batchesRouter);
 
 // Protected routes will be added in Phase 3
 // apiRouter.use('/users', authenticate, usersRouter);

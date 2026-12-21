@@ -1,5 +1,5 @@
 import {
-  BarChart3, Bell, Bot, CalendarDays, Car, FlaskConical, LayoutDashboard, Package, Settings, Truck, Users, Wrench, Zap,
+  BarChart3, Bell, Bot, CalendarDays, Car, FlaskConical, Layers, ShieldAlert, LayoutDashboard, Package, Settings, Truck, Users, Wrench, Zap,
 } from 'lucide-react';
 
 // The sidebar and the breadcrumbs both read this
@@ -12,6 +12,7 @@ export const NAV_GROUPS = [
       { label: 'Live Fleet', icon: Truck, to: '/fleet' },
       { label: 'Orders', icon: Package, to: '/orders' },
       { label: 'Dispatch', icon: Zap, to: '/dispatch' },
+      { label: 'Batching', icon: Layers, to: '/batching' },
       { label: 'What-if', icon: FlaskConical, to: '/simulator' },
     ],
   },
@@ -27,6 +28,7 @@ export const NAV_GROUPS = [
     title: 'Intelligence',
     items: [
       { label: 'Analytics', icon: BarChart3, to: '/analytics' },
+      { label: 'Delivery Risk', icon: ShieldAlert, to: '/risk' },
       { label: 'AI Copilot', icon: Bot, to: '/copilot' },
     ],
   },

@@ -80,7 +80,7 @@ export function LiveFleetPage() {
             <p className="text-xs mt-1">{v.driver ?? 'No driver'}</p>
             {v.trip ? (
               <>
-                <p className="text-xs mt-1">{v.trip.orderNumber} · {v.trip.customerName} · {humanize(v.trip.status)}</p>
+                <p className="text-xs mt-1">{v.trip.orderNumber} · {v.trip.customerName} · {humanize(v.trip.status)}{v.trip.batchOrders && v.trip.batchOrders > 1 ? ` · batch of ${v.trip.batchOrders} orders` : ''}</p>
                 <div className="h-1.5 rounded bg-navora-border mt-2" role="progressbar" aria-label="Trip progress" aria-valuenow={v.trip.progress} aria-valuemin={0} aria-valuemax={100}>
                   <div className="h-full rounded bg-cherry" style={{ width: `${v.trip.progress}%` }} />
                 </div>
