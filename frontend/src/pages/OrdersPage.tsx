@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { ResourcePage } from '../components/resource/ResourcePage';
 import { OrderDetails } from '../components/details/OrderDetails';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -28,8 +29,12 @@ function toLocalInput(iso?: string | null) {
 
 export function OrdersPage() {
   const { canOperate } = useRole();
+  // Set by the search box in the top bar
+  const search = useSearchParams()[0].get('search') ?? '';
   return (
     <ResourcePage<Order>
+      key={search}
+      initialSearch={search}
       resource="orders"
       noun="order"
       canEdit={canOperate}

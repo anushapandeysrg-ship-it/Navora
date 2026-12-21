@@ -24,7 +24,7 @@ export function NotificationsPage() {
           <option value="">All types</option>
           {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        <Button variant={unreadOnly ? 'primary' : 'secondary'} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(!unreadOnly)}>
+        <Button variant={unreadOnly ? 'primary' : 'tertiary'} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(!unreadOnly)}>
           Unread only
         </Button>
       </div>

@@ -1,3 +1,5 @@
+import { neutrals, palette, semantic, shadows } from './src/styles/tokens';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -6,29 +8,16 @@ export default {
   ],
   theme: {
     extend: {
-      // NAVORA Blush & Terracotta Design Tokens
       colors: {
-        // Brand colors
-        'wine':       '#713C42',
-        'espresso':   '#49352F',
-        'blush':      '#E9A3B2',
-        'rose':       '#D95768',
-        'terracotta': '#E98952',
-        'golden':     '#F2B84B',
-
-        // Surfaces
-        'bg-base':    '#F5E9DC',
-        'bg-surface': '#FFF9F2',
-
-        // Utility
-        'navora-border':  '#E7D5C8',
-        'navora-muted':   '#927C73',
-
-        // Status
-        'status-success': '#66856B',
-        'status-warning': '#D99A3C',
-        'status-error':   '#C84D55',
-        'status-info':    '#7B9EC8',
+        ...palette,
+        ink: neutrals.text,
+        'bg-base': neutrals.background,
+        'bg-surface': neutrals.surface,
+        'bg-muted': palette.eggshell,
+        'navora-border': neutrals.border,
+        'navora-muted': neutrals.textMuted,
+        'status-success': semantic.success,
+        'status-error': semantic.error,
       },
 
       fontFamily: {
@@ -45,12 +34,7 @@ export default {
         '2xl': '28px',
       },
 
-      boxShadow: {
-        'sm':  '0 1px 3px rgba(70, 51, 47, 0.08)',
-        'md':  '0 4px 12px rgba(70, 51, 47, 0.10)',
-        'lg':  '0 8px 24px rgba(70, 51, 47, 0.12)',
-        'xl':  '0 16px 40px rgba(70, 51, 47, 0.14)',
-      },
+      boxShadow: shadows,
 
       animation: {
         'fade-in':    'fadeIn 0.2s ease-out',

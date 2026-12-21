@@ -7,11 +7,11 @@ import { describe, it, expect } from 'vitest';
 describe('Design tokens', () => {
   it('exports required color tokens', async () => {
     const { colors } = await import('../styles/tokens');
-    expect(colors.wineBrown).toBe('#713C42');
-    expect(colors.roseRed).toBe('#D95768');
-    expect(colors.terracotta).toBe('#E98952');
-    expect(colors.bgBase).toBe('#F5E9DC');
-    expect(colors.bgSurface).toBe('#FFF9F2');
+    expect(colors.cherry).toBe('#AD343E');
+    expect(colors.iron).toBe('#474747');
+    expect(colors.gold).toBe('#F2AF29');
+    expect(colors.noir).toBe('#000000');
+    expect(colors.eggshell).toBe('#E0E0CE');
   });
 
   it('exports status config for all order statuses', async () => {

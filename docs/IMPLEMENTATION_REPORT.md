@@ -34,7 +34,7 @@ Route and fleet functions live under `/dispatches` rather than separate `/routes
 
 ## 5. Frontend pages
 
-Dashboard, Live Fleet, Orders, Dispatch, Drivers, Vehicles, Routes, Calendar, Notifications, Analytics, AI Copilot, Profile, Login, Register. **Settings is still a placeholder.**
+Dashboard, Live Fleet (with recent routes), Orders, Dispatch, Drivers, Vehicles, Calendar, Notifications, Maintenance, Analytics, AI Copilot, Settings, Profile, Login, Register. Settings only controls the sidebar layout; account details are read-only.
 
 ## 6. Functional features
 

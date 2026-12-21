@@ -13,9 +13,10 @@ GPS positions are **simulated** from each route. No real devices or live traffic
 | Dashboard and analytics | Fleet, order and on-time figures from the database, refreshed every 30 seconds |
 | Orders, drivers, vehicles | Create, edit, search and filter; order status history; maintenance records |
 | Dispatch | Deterministic scoring (distance, track record, capacity, deadline), manual override, reassignment |
-| Routes | Road routes from OSRM, with a straight-line estimate if it is unreachable |
+| Routes | Road routes from OSRM (straight-line estimate if unreachable), shown on Live Fleet with a recent-routes table |
 | Live fleet | Leaflet map, Socket.IO updates, start and stop of the simulation |
 | Operations calendar | Month, week and day views; deliveries, dispatches and maintenance appear automatically |
+| Maintenance | Vehicle service due dates and history |
 | Notification center | Alerts from real events, linked to the order, driver or vehicle |
 | AI copilot | Google Gemini with tool calling; changes need explicit confirmation and are audit logged |
 | Security | JWT, Argon2, server-side roles, Zod validation, per-organization data scoping |
@@ -24,7 +25,7 @@ GPS positions are **simulated** from each route. No real devices or live traffic
 
 React 18, TypeScript, Vite, Tailwind, TanStack Query, Leaflet, Recharts · Express, Prisma, Socket.IO, Zod · PostgreSQL 16 (PostGIS image) · Vitest, Testing Library, Supertest
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/WHAT_IF_SIMULATOR.md](docs/WHAT_IF_SIMULATOR.md).
 
 ## Run locally
 

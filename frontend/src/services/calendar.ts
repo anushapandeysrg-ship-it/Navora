@@ -2,11 +2,11 @@ import apiClient from './api';
 import type { Payload } from './resources';
 
 export const CATEGORIES = {
-  DELIVERY: { label: 'Delivery', chip: 'bg-blush/40 text-espresso', dot: 'bg-blush' },
-  DISPATCH: { label: 'Dispatch', chip: 'bg-terracotta/30 text-espresso', dot: 'bg-terracotta' },
-  MAINTENANCE: { label: 'Maintenance', chip: 'bg-golden/40 text-espresso', dot: 'bg-golden' },
-  SHIFT: { label: 'Driver shift', chip: 'bg-wine text-white', dot: 'bg-wine' },
-  GENERAL: { label: 'General', chip: 'bg-bg-base text-espresso border border-navora-border', dot: 'bg-navora-border' },
+  DELIVERY: { label: 'Delivery', chip: 'bg-cherry text-white', dot: 'bg-cherry' },
+  DISPATCH: { label: 'Dispatch', chip: 'bg-noir text-white', dot: 'bg-noir' },
+  MAINTENANCE: { label: 'Maintenance', chip: 'bg-gold text-noir font-medium', dot: 'bg-gold' },
+  SHIFT: { label: 'Driver shift', chip: 'bg-eggshell text-noir border border-noir', dot: 'bg-eggshell border border-noir' },
+  GENERAL: { label: 'General', chip: 'bg-iron text-white', dot: 'bg-iron' },
 } as const;
 
 export type Category = keyof typeof CATEGORIES;

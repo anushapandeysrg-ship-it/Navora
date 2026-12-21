@@ -270,6 +270,120 @@ async function main() {
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // Extra fleet and workload so dispatch, simulation and batching have room to work
+  // ---------------------------------------------------------------------------
+  const moreDrivers = [
+    ['Anitha', 'Reddy', 'anitha.r', 4.8, 702, 668, DriverStatus.AVAILABLE],
+    ['Vikram', 'Hegde', 'vikram.h', 4.4, 355, 318, DriverStatus.AVAILABLE],
+    ['Meena', 'Krishnan', 'meena.k', 4.9, 918, 897, DriverStatus.AVAILABLE],
+    ['Manjunath', 'Patil', 'manjunath.p', 4.3, 204, 177, DriverStatus.AVAILABLE],
+    ['Divya', 'Bhat', 'divya.b', 4.7, 466, 438, DriverStatus.ON_DUTY],
+    ['Farhan', 'Sheikh', 'farhan.s', 4.5, 310, 285, DriverStatus.AVAILABLE],
+  ] as const;
+  const extraDrivers = [];
+  for (const [i, [firstName, lastName, handle, rating, totalDeliveries, onTimeDeliveries, status]] of moreDrivers.entries()) {
+    extraDrivers.push(await prisma.driver.upsert({
+      where: { email: `${handle}@navorademo.com` },
+      update: {},
+      create: {
+        organizationId: org.id, firstName, lastName, email: `${handle}@navorademo.com`,
+        phone: `+91 90000 00${210 + i}`, licenseNumber: `KA05 2020000${6 + i}234`,
+        status, rating, totalDeliveries, onTimeDeliveries,
+      },
+    }));
+  }
+
+  const moreVehicles = [
+    ['KA-02-MN-6006', 'Tata', 'Ace Gold', VehicleType.VAN, 750, 12.9279, 77.6271, 0, 'Diesel'],
+    ['KA-04-PQ-7007', 'Mahindra', 'Jeeto', VehicleType.VAN, 650, 13.0098, 77.5511, 1, 'CNG'],
+    ['KA-53-RS-8008', 'Honda', 'Activa 6G', VehicleType.MOTORCYCLE, 30, 12.9698, 77.75, 2, 'Petrol'],
+    ['KA-01-TU-9009', 'Eicher', 'Pro 2049', VehicleType.TRUCK, 3000, 13.0358, 77.597, 3, 'Diesel'],
+    ['KA-05-VW-1010', 'Maruti Suzuki', 'Super Carry', VehicleType.VAN, 740, 12.9166, 77.6101, 4, 'CNG'],
+    ['KA-03-XY-1111', 'Hero', 'Splendor Plus', VehicleType.MOTORCYCLE, 40, 12.8452, 77.6602, 5, 'Petrol'],
+  ] as const;
+  const extraVehicles = [];
+  for (const [plateNumber, make, model, type, capacityKg, lat, lng, who, fuelType] of moreVehicles) {
+    extraVehicles.push(await prisma.vehicle.upsert({
+      where: { plateNumber },
+      update: {},
+      create: {
+        organizationId: org.id, driverId: extraDrivers[who]!.id, plateNumber, make, model, year: 2022, type,
+        status: VehicleStatus.ACTIVE, capacityKg, fuelType, color: 'White',
+        currentLatitude: lat, currentLongitude: lng, lastLocationAt: new Date(),
+        maintenanceDueAt: new Date(Date.now() + (10 + who * 15) * 24 * 60 * 60 * 1000),
+      },
+    }));
+  }
+
+  // Service history for a few vehicles
+  const services: [number, string, number, number][] = [
+    [0, 'Oil and filter change', 3200, 45], [0, 'Brake pad replacement', 5400, 120],
+    [1, 'Tyre rotation', 1200, 30], [2, 'Clutch overhaul', 9800, 80],
+    [4, 'Engine repair (in workshop)', 42000, 3], [6, 'General service', 2800, 60], [9, 'Battery replacement', 6500, 25],
+  ];
+  const allVehicles = [...vehicles, ...extraVehicles];
+  for (const [index, description, cost, daysAgo] of services) {
+    const vehicleId = allVehicles[index]!.id;
+    const performedAt = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+    const exists = await prisma.maintenanceRecord.findFirst({ where: { vehicleId, description } });
+    if (!exists) await prisma.maintenanceRecord.create({ data: { vehicleId, description, cost, performedAt } });
+  }
+
+  // More waiting orders across Bengaluru: [customer, priority, kg, due in minutes, pickup, p-lat, p-lng, drop, d-lat, d-lng, fragile]
+  const waiting: [string, OrderPriority, number, number, string, number, number, string, number, number, boolean][] = [
+    ['Sri Krishna Sweets', OrderPriority.NORMAL, 18, 120, 'Jayanagar 4th Block', 12.925, 77.5938, 'JP Nagar 6th Phase', 12.8996, 77.5851, false],
+    ['Bangalore Books Hub', OrderPriority.NORMAL, 22, 150, 'Gandhi Bazaar', 12.9441, 77.5714, 'Basavanagudi', 12.9421, 77.5754, false],
+    ['Lotus Pharmacy', OrderPriority.URGENT, 4, 40, 'Shivajinagar', 12.9857, 77.6057, 'Cox Town', 13.0, 77.6176, true],
+    ['TechBay Electronics', OrderPriority.HIGH, 60, 90, 'SP Road', 12.9716, 77.5765, 'Bellandur', 12.926, 77.6762, true],
+    ['Malnad Spices', OrderPriority.NORMAL, 35, 180, 'Yeshwanthpur', 13.0285, 77.5409, 'Rajajinagar', 12.9915, 77.5554, false],
+    ['Vidyarthi Stationery', OrderPriority.LOW, 10, 300, 'Chickpet', 12.9667, 77.5757, 'Banashankari', 12.9255, 77.5468, false],
+    ['Hosahalli Dairy', OrderPriority.HIGH, 120, 75, 'Peenya', 13.0285, 77.5197, 'Hebbal', 13.0358, 77.597, false],
+    ['Cubbon Cafe Supplies', OrderPriority.NORMAL, 45, 135, 'Cubbon Park', 12.9763, 77.5929, 'Domlur', 12.9609, 77.6387, false],
+    ['Whitefield Furnishings', OrderPriority.HIGH, 220, 110, 'Whitefield', 12.9698, 77.75, 'Marathahalli', 12.9591, 77.6974, false],
+    ['Sunrise Florists', OrderPriority.URGENT, 8, 35, 'KR Puram', 13.0, 77.6958, 'Indiranagar', 12.9719, 77.6412, true],
+    ['Electronic City Parts', OrderPriority.NORMAL, 80, 200, 'Electronic City', 12.8452, 77.6602, 'BTM Layout', 12.9166, 77.6101, false],
+    ['Nagarbhavi Grocers', OrderPriority.NORMAL, 55, 160, 'Nagarbhavi', 12.9606, 77.5116, 'Vijayanagar', 12.9719, 77.5303, false],
+  ];
+  for (const [i, [customerName, priority, weightKg, dueMin, pickupAddress, pickupLatitude, pickupLongitude, area, deliveryLatitude, deliveryLongitude, fragile]] of waiting.entries()) {
+    const orderNumber = `ORD-2024-2${String(i).padStart(2, '0')}`;
+    await prisma.order.upsert({
+      where: { orderNumber },
+      update: {},
+      create: {
+        organizationId: org.id, orderNumber, customerName, priority, weightKg, fragile,
+        status: OrderStatus.PENDING, scheduledAt: new Date(Date.now() + dueMin * 60 * 1000),
+        pickupAddress: `${pickupAddress}, Bengaluru`, pickupLatitude, pickupLongitude,
+        deliveryAddress: `${area}, Bengaluru`, deliveryLatitude, deliveryLongitude,
+      },
+    });
+  }
+
+  // More finished deliveries over the past two weeks, for charts and on-time history
+  const areas: [string, number, number][] = [
+    ['Koramangala', 12.9352, 77.6245], ['Indiranagar', 12.9719, 77.6412], ['HSR Layout', 12.9116, 77.6474],
+    ['Jayanagar', 12.925, 77.5938], ['Malleshwaram', 13.0031, 77.5709], ['Whitefield', 12.9698, 77.75],
+    ['Sarjapur Road', 12.9107, 77.6869], ['Hebbal', 13.0358, 77.597],
+  ];
+  const lates = [-18, -6, 12, -25, 4, -10, 32, -15, -3, 18, -22, -8];
+  for (let i = 0; i < 24; i++) {
+    const [area, lat, lng] = areas[i % areas.length]!;
+    const scheduledAt = new Date(Date.now() - (1 + Math.floor(i / 2)) * 24 * 60 * 60 * 1000 - (i % 5) * 3_600_000);
+    const orderNumber = `ORD-2024-3${String(i).padStart(2, '0')}`;
+    await prisma.order.upsert({
+      where: { orderNumber },
+      update: {},
+      create: {
+        organizationId: org.id, orderNumber, customerName: `${area} Retail ${i + 1}`, status: OrderStatus.DELIVERED,
+        priority: i % 6 === 0 ? OrderPriority.HIGH : OrderPriority.NORMAL, weightKg: 5 + (i * 7) % 60,
+        pickupAddress: 'MG Road, Bengaluru', pickupLatitude: 12.9756, pickupLongitude: 77.605,
+        deliveryAddress: `${area}, Bengaluru`, deliveryLatitude: lat, deliveryLongitude: lng,
+        scheduledAt, deliveredAt: new Date(scheduledAt.getTime() + lates[i % lates.length]! * 60 * 1000),
+      },
+    });
+  }
+  console.log('✅ Extra demo data: 6 drivers, 6 vehicles, 12 waiting orders, 24 past deliveries, service history');
+
   // Notifications are not seeded: the app creates them from real events.
 
   console.log('\n🎉 Seed complete!');

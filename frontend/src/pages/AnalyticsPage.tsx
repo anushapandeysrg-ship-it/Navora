@@ -12,8 +12,8 @@ export function AnalyticsPage() {
   if (isError) return <ErrorState title="Could not load analytics" onRetry={() => void refetch()} />;
 
   const charts = [
-    { title: 'Orders by status', rows: data.byStatus, color: colors.roseRed },
-    { title: 'Orders by priority', rows: data.byPriority, color: colors.terracotta },
+    { title: 'Orders by status', rows: data.byStatus, color: colors.cherry },
+    { title: 'Orders by priority', rows: data.byPriority, color: colors.iron },
   ];
 
   return (
@@ -51,7 +51,16 @@ export function AnalyticsPage() {
               <tr key={d.id}>
                 <td className="px-5 py-3 font-medium">{d.firstName} {d.lastName}</td>
                 <td className="px-5 py-3">{d.totalDeliveries}</td>
-                <td className="px-5 py-3">{d.totalDeliveries ? `${Math.round((d.onTimeDeliveries / d.totalDeliveries) * 100)}%` : '—'}</td>
+                <td className="px-5 py-3">
+                  {d.totalDeliveries ? (
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-24 rounded bg-navora-border" aria-hidden="true">
+                        <div className="h-full rounded bg-iron" style={{ width: `${(d.onTimeDeliveries / d.totalDeliveries) * 100}%` }} />
+                      </div>
+                      {Math.round((d.onTimeDeliveries / d.totalDeliveries) * 100)}%
+                    </div>
+                  ) : '—'}
+                </td>
                 <td className="px-5 py-3">{d.rating.toFixed(1)}</td>
               </tr>
             ))}

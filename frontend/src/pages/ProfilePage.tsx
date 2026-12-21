@@ -19,7 +19,7 @@ export function ProfilePage() {
           {rows.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-4 py-3 text-sm">
               <dt className="text-navora-muted">{label}</dt>
-              <dd className="text-espresso font-medium text-right break-all">{value}</dd>
+              <dd className="text-ink font-medium text-right break-all">{value}</dd>
             </div>
           ))}
         </dl>

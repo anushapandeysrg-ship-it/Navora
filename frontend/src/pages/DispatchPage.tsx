@@ -8,7 +8,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Skeleton } from '../components/ui/Skeleton';
 import { useRole } from '../hooks/useRole';
-import { humanize } from '../services/format';
+import { dateTime, humanize } from '../services/format';
 import { resourceApi } from '../services/resources';
 import type { Order } from '../types';
 
@@ -32,13 +32,13 @@ export function DispatchPage() {
   if (orders.isError) return <ErrorState title="Could not load orders" onRetry={() => void orders.refetch()} />;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 animate-fade-in">
+    <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 animate-fade-in content-start">
       <section className="navora-card overflow-hidden lg:col-span-2 self-start">
         <div className="flex gap-2 p-3 border-b border-navora-border">
           {TABS.map((t) => (
             <Button
               key={t.status}
-              variant={status === t.status ? 'primary' : 'secondary'}
+              variant={status === t.status ? 'primary' : 'tertiary'}
               onClick={() => {
                 setStatus(t.status);
                 setOrderId(null);
@@ -58,20 +58,27 @@ export function DispatchPage() {
                   type="button"
                   aria-pressed={orderId === o.id}
                   onClick={() => setOrderId(o.id)}
-                  className={clsx('w-full text-left px-4 py-3 hover:bg-bg-base', orderId === o.id && 'bg-blush/10')}
+                  className={clsx('w-full text-left px-4 py-3 hover:bg-bg-base', orderId === o.id && 'bg-cherry/10 shadow-[inset_4px_0_0_theme(colors.cherry)]')}
                 >
                   <p className="flex justify-between text-sm font-medium">
                     <span>{o.customerName}</span>
-                    <span className={clsx('text-xs', o.priority === 'URGENT' && 'text-status-error font-bold')}>{humanize(o.priority)}</span>
+                    <span className={clsx('text-xs', o.priority === 'URGENT' && 'status-badge bg-gold text-noir font-bold')}>{humanize(o.priority)}</span>
                   </p>
                   <p className="text-xs text-navora-muted mt-1">{o.pickupAddress} → {o.deliveryAddress}</p>
+                  <p className="text-xs mt-1">
+                    <span className="font-mono">{o.orderNumber}</span>
+                    {o.weightKg ? ` · ${o.weightKg} kg` : ''}
+                    {o.scheduledAt && (
+                      <span className={clsx(Date.parse(o.scheduledAt) < Date.now() && 'rounded bg-gold px-1 font-semibold text-noir')}> · due {dateTime(o.scheduledAt)}</span>
+                    )}
+                  </p>
                 </button>
               </li>
             ))}
           </ul>
         )}
         <p className="px-4 py-3 text-xs text-navora-muted border-t border-navora-border">
-          Follow assigned deliveries on <Link to="/fleet" className="text-rose underline">Live Fleet</Link>.
+          Follow assigned deliveries on <Link to="/fleet" className="text-cherry underline">Live Fleet</Link>.
         </p>
       </section>
 

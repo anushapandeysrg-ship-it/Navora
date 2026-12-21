@@ -34,3 +34,6 @@ Sockets authenticate with the JWT and join only their organization's room. Event
 ## Security
 
 Argon2 password hashing, short-lived JWT access tokens (stored in the browser's localStorage), server-side roles (`ADMIN`, `OPERATIONS_MANAGER`, `DISPATCHER`, `VIEWER`), Zod on inputs, Helmet, CORS limited to the web origin, rate limit on authentication, secrets only on the backend, audit log for changes.
+
+## What-if simulator
+`simulationService.ts` compares candidate assignments without writing anything and reuses the dispatch eligibility pool and scoring. Approval goes through `assignOrder`, which validates again. See [WHAT_IF_SIMULATOR.md](WHAT_IF_SIMULATOR.md).

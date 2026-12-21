@@ -31,7 +31,7 @@ export function AppLayout() {
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-20 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-20 bg-noir/60 lg:hidden animate-fade-in"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -42,10 +42,12 @@ export function AppLayout() {
       {/* Main workspace */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <TopBar onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
           {/* keyed by path so navigating away clears a page error */}
           <ErrorBoundary key={pathname}>
-            <Outlet />
+            <div className="h-full animate-fade-in">
+              <Outlet />
+            </div>
           </ErrorBoundary>
         </main>
       </div>

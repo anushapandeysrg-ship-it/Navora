@@ -5,6 +5,7 @@ import { authenticate } from '../middleware/authenticate.js';
 import {
   assignmentHistory, assignOrder, getOptions, rejectRecommendation, routeOptions,
 } from '../services/dispatchService.js';
+import { simulate } from '../services/simulationService.js';
 import { getFleet, isSimulationRunning, setSimulationRunning } from '../services/fleetService.js';
 import { canOperate, handle } from '../utils/crud.js';
 
@@ -16,6 +17,11 @@ const assignment = z.object({
   driverId: z.string().min(1),
   vehicleId: z.string().min(1).optional(),
   routeOption: z.number().int().min(0).max(3).optional(),
+  via: z.literal('simulation').optional(),
+});
+const simulation = z.object({
+  orderId: z.string().min(1),
+  candidates: z.array(z.object({ driverId: z.string().min(1), vehicleId: z.string().min(1).optional() })).min(1).max(5).optional(),
 });
 const rejection = assignment.pick({ orderId: true, driverId: true });
 const orderId = z.string().min(1);
@@ -29,6 +35,12 @@ dispatchesRouter.get('/simulation', handle(async (req) => ({
 dispatchesRouter.post('/simulation', canOperate, handle((req) =>
   setSimulationRunning(req.user!.organizationId, z.object({ running: z.boolean() }).parse(req.body).running)
 ));
+
+// Read-only: compares assignments without changing anything
+dispatchesRouter.post('/simulate', canOperate, handle((req) => {
+  const { orderId, candidates } = simulation.parse(req.body);
+  return simulate(req.user!.organizationId, orderId, candidates);
+}));
 
 dispatchesRouter.get('/options', canOperate, handle((req) =>
   getOptions(req.user!.organizationId, orderId.parse(req.query.orderId))

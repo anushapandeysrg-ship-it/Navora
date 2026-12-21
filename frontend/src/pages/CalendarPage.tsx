@@ -86,13 +86,13 @@ export function CalendarPage() {
 
   return (
     <div className="space-y-3 animate-fade-in">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" aria-label="Previous" onClick={() => setAnchor(step(view, anchor, -1))}><ChevronLeft className="w-4 h-4" /></Button>
-        <Button variant="secondary" onClick={() => setAnchor(new Date())}>Today</Button>
-        <Button variant="secondary" aria-label="Next" onClick={() => setAnchor(step(view, anchor, 1))}><ChevronRight className="w-4 h-4" /></Button>
+      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-noir text-white p-3">
+        <Button variant="tertiary" aria-label="Previous" onClick={() => setAnchor(step(view, anchor, -1))}><ChevronLeft className="w-4 h-4" /></Button>
+        <Button variant="tertiary" onClick={() => setAnchor(new Date())}>Today</Button>
+        <Button variant="tertiary" aria-label="Next" onClick={() => setAnchor(step(view, anchor, 1))}><ChevronRight className="w-4 h-4" /></Button>
         <h2 className="font-heading font-bold text-lg flex-1">{title}</h2>
         {VIEWS.map((v) => (
-          <Button key={v} variant={view === v ? 'primary' : 'secondary'} aria-pressed={view === v} onClick={() => setView(v)}>
+          <Button key={v} variant={view === v ? 'primary' : 'tertiary'} aria-pressed={view === v} onClick={() => setView(v)}>
             {v[0]!.toUpperCase() + v.slice(1)}
           </Button>
         ))}
@@ -127,7 +127,7 @@ export function CalendarPage() {
           ) : (
             <div className="grid grid-cols-7 min-w-[40rem]">
               {days.slice(0, 7).map((d) => (
-                <p key={d.getDay()} className="bg-bg-base text-xs font-semibold text-navora-muted px-2 py-2">
+                <p key={d.getDay()} className="bg-iron text-xs font-semibold text-eggshell px-2 py-2">
                   {d.toLocaleDateString('en-IN', { weekday: 'short' })}
                 </p>
               ))}
@@ -147,7 +147,7 @@ export function CalendarPage() {
                         setAnchor(d);
                         setView('day');
                       }}
-                      className={clsx('text-xs w-6 h-6 rounded-full', sameDay(d, today) ? 'bg-rose text-white font-bold' : 'hover:bg-bg-base')}
+                      className={clsx('text-xs w-6 h-6 rounded-full', sameDay(d, today) ? 'bg-cherry text-white font-bold' : 'hover:bg-bg-muted')}
                     >
                       {d.getDate()}
                     </button>
@@ -203,7 +203,7 @@ export function CalendarPage() {
                   Edit
                 </Button>
                 <Button
-                  variant="secondary"
+                  variant="tertiary"
                   onClick={async () => {
                     if (!window.confirm(`Delete "${open.title}"?`)) return;
                     try {

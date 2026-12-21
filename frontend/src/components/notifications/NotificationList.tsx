@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
+import { AlertTriangle, CheckCircle2, Clock, Info } from 'lucide-react';
 import { OrderDetails } from '../details/OrderDetails';
 import { DriverDetails } from '../details/DriverDetails';
 import { VehicleDetails } from '../details/VehicleDetails';
@@ -13,13 +14,18 @@ import { Skeleton } from '../ui/Skeleton';
 import { Button } from '../ui/Button';
 import type { NotificationType } from '../../types';
 
-const dot: Record<NotificationType, string> = {
-  INFO: 'bg-blush',
-  SUCCESS: 'bg-status-success',
-  WARNING: 'bg-status-warning',
-  ALERT: 'bg-status-error',
-  ERROR: 'bg-status-error',
+const tone: Record<NotificationType, { icon: typeof Info; border: string; chip: string }> = {
+  INFO: { icon: Info, border: '!border-l-iron', chip: 'bg-iron text-white' },
+  SUCCESS: { icon: CheckCircle2, border: '!border-l-iron', chip: 'bg-white border border-iron text-noir' },
+  WARNING: { icon: Clock, border: '!border-l-gold', chip: 'bg-gold text-noir' },
+  ALERT: { icon: AlertTriangle, border: '!border-l-cherry', chip: 'bg-cherry text-white' },
+  ERROR: { icon: AlertTriangle, border: '!border-l-cherry', chip: 'bg-cherry text-white' },
 };
+
+function Icon({ type }: { type: NotificationType }) {
+  const Shape = tone[type].icon;
+  return <Shape className="w-3.5 h-3.5" aria-hidden="true" />;
+}
 
 function recordOf(entity: string | null) {
   const [kind, id] = entity?.split(':') ?? [];
@@ -62,21 +68,26 @@ export function NotificationList({ category, unread }: { category?: string; unre
       )}
       <ul className="divide-y divide-navora-border">
         {data.items.map((n) => (
-          <li key={n.id} className={clsx('flex gap-3 px-4 py-3', !n.isRead && 'bg-blush/10')}>
-            <span className={clsx('w-2 h-2 rounded-full mt-1.5 flex-shrink-0', dot[n.type])} />
+          <li key={n.id} className={clsx('flex gap-3 px-4 py-3 border-l-4 animate-slide-up', tone[n.type].border, !n.isRead && 'bg-bg-muted')}>
+            <span className={clsx('w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0', tone[n.type].chip)}>
+              <Icon type={n.type} />
+            </span>
             <div className="min-w-0">
-              <p className={clsx('text-sm text-espresso', !n.isRead && 'font-semibold')}>{n.title}</p>
+              <p className={clsx('text-sm text-ink', !n.isRead && 'font-semibold')}>
+                {n.title}
+                {!n.isRead && <span className="ml-2 inline-block w-2 h-2 rounded-full bg-cherry" aria-label="Unread" />}
+              </p>
               <p className="text-xs text-navora-muted mt-0.5">{n.message}</p>
-              <p className="text-xs text-navora-muted/70 mt-1">{new Date(n.createdAt).toLocaleString()}</p>
+              <p className="text-xs text-navora-muted mt-1">{new Date(n.createdAt).toLocaleString()}</p>
               {recordOf(n.relatedEntity) && (
-                <button type="button" className="text-xs text-wine hover:underline mt-1 mr-3" onClick={() => setViewing(n.relatedEntity)}>
+                <button type="button" className="text-xs text-cherry hover:underline mt-1 mr-3" onClick={() => setViewing(n.relatedEntity)}>
                   View
                 </button>
               )}
               {canUpdate && (
                 <button
                   type="button"
-                  className="text-xs text-rose hover:underline mt-1"
+                  className="text-xs text-cherry hover:underline mt-1"
                   onClick={() => setRead.mutate({ id: n.id, isRead: !n.isRead })}
                 >
                   Mark as {n.isRead ? 'unread' : 'read'}

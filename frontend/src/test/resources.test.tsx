@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { OrdersPage } from '../pages/OrdersPage';
 import apiClient from '../services/api';
 
@@ -23,7 +24,7 @@ function setup() {
   vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { data: { items: [order], total: 1, page: 1, totalPages: 1 } } });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <OrdersPage />
+      <MemoryRouter><OrdersPage /></MemoryRouter>
     </QueryClientProvider>
   );
 }

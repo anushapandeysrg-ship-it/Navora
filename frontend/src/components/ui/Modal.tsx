@@ -19,11 +19,11 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/40">
-      <div ref={panel} role="dialog" aria-modal="true" aria-label={title} className="navora-card w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
-        <div className="flex items-center justify-between mb-4">
+    <div className="fixed inset-0 !m-0 z-40 flex items-center justify-center p-4 bg-noir/60 animate-fade-in">
+      <div ref={panel} role="dialog" aria-modal="true" aria-label={title} className="navora-card shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 animate-slide-up">
+        <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-navora-border">
           <h2 className="font-heading text-lg font-bold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-navora-muted hover:text-espresso">
+          <button type="button" onClick={onClose} aria-label="Close" className="text-navora-muted hover:text-ink">
             <X className="w-5 h-5" />
           </button>
         </div>

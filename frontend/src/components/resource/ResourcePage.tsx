@@ -39,13 +39,14 @@ interface Props<T> {
   details?: (item: T) => ReactNode;
   /** Rows that can be reactivated */
   canRestore?: (item: T) => boolean;
+  initialSearch?: string;
 }
 
 export function ResourcePage<T extends { id: string }>(props: Props<T>) {
   const { resource, noun, columns, filters, canEdit } = props;
   const api = resourceApi<T>(resource);
   const client = useQueryClient();
-  const [params, setParams] = useState<Params>({ page: 1 });
+  const [params, setParams] = useState<Params>({ page: 1, search: props.initialSearch || undefined });
   const [editing, setEditing] = useState<T | 'new' | null>(null);
 
   const { data, isPending, isError, refetch } = useQuery({
@@ -73,19 +74,20 @@ export function ResourcePage<T extends { id: string }>(props: Props<T>) {
 
   return (
     <div className="space-y-4 animate-fade-in">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="navora-card flex flex-wrap items-center gap-3 p-3">
         <div className="relative flex-1 min-w-[12rem]">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-navora-muted" />
           <input
             type="search"
             aria-label={`Search ${resource}`}
             placeholder={`Search ${resource}`}
-            className={`${inputClass} !bg-bg-surface !pl-9`}
+            defaultValue={props.initialSearch}
+            className={`${inputClass} !pl-9`}
             onChange={(e) => setFilter('search', e.target.value)}
           />
         </div>
         {filters.map((f) => (
-          <select key={f.name} aria-label={f.label} className={`${inputClass} !w-auto !bg-bg-surface`} onChange={(e) => setFilter(f.name, e.target.value)}>
+          <select key={f.name} aria-label={f.label} className={`${inputClass} !w-auto`} onChange={(e) => setFilter(f.name, e.target.value)}>
             <option value="">{f.label}</option>
             {f.options.map((o) => <option key={o} value={o}>{f.labels?.[o] ?? humanize(o)}</option>)}
           </select>
@@ -126,7 +128,7 @@ export function ResourcePage<T extends { id: string }>(props: Props<T>) {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3 whitespace-nowrap">
                             {props.details && (
-                              <button type="button" className="text-xs text-wine hover:underline" onClick={() => setViewing(row)}>
+                              <button type="button" className="text-xs font-semibold text-cherry hover:underline" onClick={() => setViewing(row)}>
                                 View
                               </button>
                             )}
@@ -155,7 +157,7 @@ export function ResourcePage<T extends { id: string }>(props: Props<T>) {
                               </select>
                             )}
                             {!locked && (
-                              <button type="button" className="text-xs text-rose hover:underline" onClick={() => setEditing(row)}>
+                              <button type="button" className="text-xs text-cherry hover:underline" onClick={() => setEditing(row)}>
                                 Edit
                               </button>
                             )}
@@ -186,8 +188,8 @@ export function ResourcePage<T extends { id: string }>(props: Props<T>) {
         <div className="flex items-center justify-between text-xs text-navora-muted">
           <span>{data.total} total · page {data.page} of {data.totalPages}</span>
           <div className="flex gap-2">
-            <Button variant="secondary" disabled={current <= 1} onClick={() => setParams((p) => ({ ...p, page: current - 1 }))}>Previous</Button>
-            <Button variant="secondary" disabled={current >= data.totalPages} onClick={() => setParams((p) => ({ ...p, page: current + 1 }))}>Next</Button>
+            <Button variant="tertiary" disabled={current <= 1} onClick={() => setParams((p) => ({ ...p, page: current - 1 }))}>Previous</Button>
+            <Button variant="tertiary" disabled={current >= data.totalPages} onClick={() => setParams((p) => ({ ...p, page: current + 1 }))}>Next</Button>
           </div>
         </div>
       )}

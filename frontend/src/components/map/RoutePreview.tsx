@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { CircleMarker, MapContainer, Polyline, TileLayer } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { colors } from '../../styles/tokens';
@@ -18,7 +19,11 @@ export function RoutePreview({ options, selected }: { options: RouteOption[]; se
       />
       {options.map((o, i) =>
         i === selected ? null : (
-          <Polyline key={i} positions={o.coordinates.map(latLng)} pathOptions={{ color: colors.mutedText, weight: 3, opacity: 0.6 }} />
+          // Dark edge keeps the gold alternative visible on the pale map
+          <Fragment key={i}>
+            <Polyline positions={o.coordinates.map(latLng)} pathOptions={{ color: colors.noir, weight: 7, opacity: 0.55 }} />
+            <Polyline positions={o.coordinates.map(latLng)} pathOptions={{ color: colors.routeAlt, weight: 4 }} />
+          </Fragment>
         )
       )}
       <Polyline
@@ -26,7 +31,7 @@ export function RoutePreview({ options, selected }: { options: RouteOption[]; se
         pathOptions={{ color: colors.routePrimary, weight: 5, dashArray: chosen.straight ? '6 8' : undefined }}
       />
       {ends.map((p, i) => (
-        <CircleMarker key={i} center={latLng(p)} radius={6} pathOptions={{ color: colors.wineBrown, fillColor: '#fff', fillOpacity: 1 }} />
+        <CircleMarker key={i} center={latLng(p)} radius={6} pathOptions={{ color: colors.noir, fillColor: '#fff', fillOpacity: 1 }} />
       ))}
     </MapContainer>
   );

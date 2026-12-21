@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { errorMessage } from '../../services/errors';
 import { Candidate, fleetApi } from '../../services/fleet';
@@ -50,17 +51,47 @@ export function DispatchPanel({ orderId, onDone }: { orderId: string; onDone: ()
 
   return (
     <div className="space-y-4">
-      <section className="navora-card p-4">
-        <h2 className="font-heading font-semibold mb-2">Recommendation</h2>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="navora-card p-3"><p className="font-heading text-xl font-bold text-noir">{drivers.length}</p><p className="text-xs text-navora-muted">Available drivers</p></div>
+        <div className="navora-card p-3"><p className="font-heading text-xl font-bold text-noir">{vehicles.length}</p><p className="text-xs text-navora-muted">Vehicles that fit the load</p></div>
+      </div>
+
+      <section className="navora-card overflow-hidden">
+        <h2 className="font-heading font-semibold px-4 py-3 bg-noir text-white">Recommendation</h2>
         {!best ? (
           <EmptyState
             title="No suitable recommendation"
             message={rejectedCount ? 'All suggestions were rejected. Choose manually below.' : 'No available driver has a free vehicle that can carry this load.'}
           />
         ) : (
-          <>
-            <p className="text-lg font-semibold">{best.name}</p>
-            <p className="text-sm text-navora-muted">{summary(best)}</p>
+          <div className="p-4 border-l-4 border-cherry">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-lg font-semibold">{best.name}</p>
+                <p className="text-sm font-mono text-navora-muted">{best.plateNumber}</p>
+              </div>
+              <p className="text-right">
+                <span className="font-heading text-2xl font-bold text-cherry">{best.score}</span>
+                <span className="text-xs text-navora-muted">/100 score</span>
+              </p>
+            </div>
+            <dl className="grid grid-cols-3 gap-2 mt-3">
+              {[
+                ['Distance to pickup', best.distanceKm === null ? 'Unknown' : `${best.distanceKm} km`],
+                ['Arrival at pickup', best.etaToPickupMin === null ? 'Unknown' : `${best.etaToPickupMin} min`],
+                ['Vehicle capacity', `${best.capacityKg} kg`],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-md bg-bg-muted p-2">
+                  <dt className="text-[11px] text-navora-muted">{label}</dt>
+                  <dd className="text-sm font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {best.meetsDeadline === false && (
+              <p className="mt-3 flex items-center gap-2 rounded-md bg-gold px-3 py-2 text-xs font-semibold text-noir">
+                <AlertTriangle className="w-4 h-4" aria-hidden="true" /> This driver is unlikely to meet the deadline.
+              </p>
+            )}
             <ul className="list-disc pl-5 mt-2 text-sm">
               {best.reasons.map((r) => <li key={r}>{r}</li>)}
             </ul>
@@ -68,10 +99,10 @@ export function DispatchPanel({ orderId, onDone }: { orderId: string; onDone: ()
               <Button disabled={assign.isPending} onClick={() => assign.mutate({ driverId: best.driverId })}>{verb}</Button>
               <Button variant="secondary" disabled={reject.isPending} onClick={() => reject.mutate(best.driverId)}>Reject</Button>
             </div>
-          </>
+          </div>
         )}
         {others.length > 0 && (
-          <ul className="mt-4 divide-y divide-navora-border border-t border-navora-border">
+          <ul className="px-4 divide-y divide-navora-border border-t border-navora-border">
             {others.map((c) => (
               <li key={c.driverId} className="flex items-center justify-between gap-3 py-2">
                 <div>
@@ -116,7 +147,7 @@ export function DispatchPanel({ orderId, onDone }: { orderId: string; onDone: ()
             <RoutePreview options={routes.data} selected={routeOption} />
             <div className="flex flex-wrap gap-2 p-3">
               {routes.data.map((r, i) => (
-                <Button key={i} variant={i === routeOption ? 'primary' : 'secondary'} onClick={() => setRouteOption(i)}>
+                <Button key={i} variant={i === routeOption ? 'primary' : 'tertiary'} onClick={() => setRouteOption(i)}>
                   Route {i + 1}: {r.distanceKm.toFixed(1)} km, {r.durationMin} min
                 </Button>
               ))}

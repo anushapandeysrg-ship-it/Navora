@@ -12,8 +12,7 @@ export interface Field {
   optional?: boolean;
 }
 
-export const inputClass =
-  'w-full px-3 py-2 rounded-lg border border-navora-border bg-bg-base text-espresso text-sm focus:outline-none focus:ring-2 focus:ring-rose/40';
+export const inputClass = 'navora-input';
 
 export function FormModal({ title, fields, initial, onSubmit, onClose }: {
   title: string;
@@ -47,7 +46,7 @@ export function FormModal({ title, fields, initial, onSubmit, onClose }: {
   return (
     <Modal title={title} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
-        {error && <p role="alert" className="text-sm text-status-error bg-red-50 rounded-lg p-3">{error}</p>}
+        {error && <p role="alert" className="text-sm text-status-error bg-status-error/10 rounded-lg p-3">{error}</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {fields.map((f) => {
             const props = {
@@ -72,8 +71,8 @@ export function FormModal({ title, fields, initial, onSubmit, onClose }: {
             );
           })}
         </div>
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <div className="flex justify-end gap-2 pt-4 border-t border-navora-border">
+          <Button variant="tertiary" onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
         </div>
       </form>

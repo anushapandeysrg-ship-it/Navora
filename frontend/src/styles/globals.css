@@ -1,50 +1,23 @@
-/* =============================================================================
-   NAVORA — Global CSS
-   
-   Import order:
-   1. Google Fonts (Plus Jakarta Sans + Inter)
-   2. Tailwind directives
-   3. Global base styles
-   4. Custom utility classes
-   ============================================================================= */
-
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ---------------------------------------------------------------------------
-   Base styles
-   --------------------------------------------------------------------------- */
 @layer base {
   :root {
-    /* Design tokens as CSS custom properties */
-    --color-bg-base: #F5E9DC;
-    --color-bg-surface: #FFF9F2;
-    --color-wine-brown: #713C42;
-    --color-espresso: #49352F;
-    --color-blush-pink: #E9A3B2;
-    --color-rose-red: #D95768;
-    --color-terracotta: #E98952;
-    --color-golden: #F2B84B;
-    --color-border: #E7D5C8;
-    --color-muted: #927C73;
-    --color-success: #66856B;
-    --color-warning: #D99A3C;
-    --color-error: #C84D55;
-
-    --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
-    --font-body: 'Inter', system-ui, sans-serif;
-
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
-    --radius-xl: 20px;
-
-    --shadow-sm: 0 1px 3px rgba(70, 51, 47, 0.08);
-    --shadow-md: 0 4px 12px rgba(70, 51, 47, 0.10);
-    --shadow-lg: 0 8px 24px rgba(70, 51, 47, 0.12);
+    --navora-cherry: theme('colors.cherry');
+    --navora-grey: theme('colors.iron');
+    --navora-gold: theme('colors.gold');
+    --navora-black: theme('colors.noir');
+    --navora-eggshell: theme('colors.eggshell');
+    --color-white: theme('colors.white');
+    --color-background: theme('colors.bg-base');
+    --color-surface: theme('colors.bg-surface');
+    --color-surface-muted: theme('colors.bg-muted');
+    --color-text: theme('colors.ink');
+    --color-text-muted: theme('colors.navora-muted');
+    --color-border: theme('colors.navora-border');
   }
 
   * {
@@ -54,12 +27,11 @@
   }
 
   html {
-    font-family: var(--font-body);
-    color: var(--color-espresso);
-    background-color: var(--color-bg-base);
+    font-family: theme('fontFamily.body');
+    color: var(--color-text);
+    background-color: var(--color-background);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    scroll-behavior: smooth;
   }
 
   body {
@@ -68,85 +40,85 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-heading);
+    font-family: theme('fontFamily.heading');
     font-weight: 600;
-    color: var(--color-espresso);
     line-height: 1.25;
   }
 
-  /* Focus rings — accessible but styled */
   *:focus-visible {
-    outline: 2px solid var(--color-rose-red);
+    outline: 2px solid var(--navora-cherry);
     outline-offset: 2px;
-    border-radius: var(--radius-sm);
-  }
-
-  /* Leaflet map z-index fix */
-  .leaflet-pane,
-  .leaflet-tile,
-  .leaflet-marker-icon,
-  .leaflet-marker-shadow,
-  .leaflet-tile-pane,
-  .leaflet-overlay-pane,
-  .leaflet-shadow-pane,
-  .leaflet-marker-pane,
-  .leaflet-tooltip-pane,
-  .leaflet-popup-pane {
-    z-index: auto !important;
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Component utilities
-   --------------------------------------------------------------------------- */
+/* Outside @layer: Leaflet creates these classes at run time, so Tailwind would drop them */
+/* Muted base map, so routes and markers stand out while streets stay readable */
+.leaflet-container .leaflet-tile-pane {
+  filter: grayscale(1) sepia(0.12) contrast(0.95);
+}
+
+.leaflet-container .leaflet-bar a {
+  background: var(--navora-black);
+  border-color: var(--navora-grey);
+  color: #fff;
+}
+
+.leaflet-container .leaflet-bar a:hover {
+  background: var(--navora-grey);
+}
+
 @layer components {
-  /* Card — base surface */
   .navora-card {
-    @apply bg-[#FFF9F2] rounded-[14px] border border-[#E7D5C8];
-    box-shadow: var(--shadow-sm);
+    @apply bg-bg-surface rounded-lg border border-navora-border shadow-sm;
   }
 
-  /* Skeleton loader animation */
+  /* Every data table inside a card; narrow screens scroll instead of squeezing */
+  .navora-card table {
+    min-width: 40rem;
+  }
+
+  .navora-card thead tr {
+    @apply bg-iron text-left text-xs uppercase tracking-wider text-white;
+  }
+
+  .navora-card tbody tr {
+    @apply transition-colors hover:bg-eggshell/50;
+  }
+
+  .navora-input {
+    @apply w-full px-3 py-2 rounded-md border border-navora-border bg-white text-ink text-sm
+      placeholder:text-navora-muted transition-shadow focus:outline-none focus:border-cherry focus:ring-2 focus:ring-cherry/40;
+  }
+
   .skeleton {
-    @apply bg-[#E7D5C8] rounded animate-pulse;
+    @apply bg-navora-border rounded-md animate-pulse;
   }
 
-  /* Status badge base */
   .status-badge {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
-  }
-
-  /* Sidebar nav item */
-  .nav-item {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150;
-  }
-
-  .nav-item-active {
-    @apply bg-[#E9A3B2]/20 text-white;
-  }
-
-  .nav-item-inactive {
-    @apply text-[#E7D5C8] hover:bg-white/10 hover:text-white;
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap;
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Scrollbar styling (webkit)
-   --------------------------------------------------------------------------- */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--color-bg-base);
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--color-border);
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-muted);
+  background: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

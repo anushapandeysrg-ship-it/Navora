@@ -37,7 +37,7 @@ export function OrderDetails({ id }: { id: string }) {
               ['Vehicle', assigned && `${assigned.vehicle.plateNumber} · ${assigned.vehicle.make} ${assigned.vehicle.model}`],
             ]} />
             <Section title="Status history" empty={o.statusHistory.length === 0}>
-              <ol className="border-l-2 border-blush pl-3 space-y-2">
+              <ol className="border-l-2 border-cherry pl-3 space-y-2">
                 {o.statusHistory.map((h) => (
                   <li key={h.id}>
                     <p className="font-medium">{humanize(h.status)}</p>

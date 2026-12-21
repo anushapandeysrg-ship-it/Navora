@@ -8,7 +8,7 @@ import { findLegs, planRoute } from './routing.js';
 import { rankCandidates } from './matching.js';
 
 // Drivers in any other state cannot take new orders
-const ASSIGNABLE: DriverStatus[] = ['AVAILABLE', 'ON_DUTY'];
+export const ASSIGNABLE: DriverStatus[] = ['AVAILABLE', 'ON_DUTY'];
 const taken = () => new AppError('The order or driver is no longer available', 409, 'NOT_AVAILABLE');
 
 /** Pending orders can be dispatched; assigned ones can be moved until pickup. */
@@ -23,13 +23,13 @@ async function findDispatchable(organizationId: string, id: string) {
   return { order, current: movable ? current : null };
 }
 
-type DispatchOrder = Awaited<ReturnType<typeof findDispatchable>>['order'];
+export type DispatchOrder = Awaited<ReturnType<typeof findDispatchable>>['order'];
 
 const positionOf = (v: { currentLongitude: number | null; currentLatitude: number | null }): Point | null =>
   v.currentLongitude != null && v.currentLatitude != null ? [v.currentLongitude, v.currentLatitude] : null;
 
 /** Drivers who may take work, and vehicles that are free and in service. */
-async function eligible(organizationId: string) {
+export async function eligible(organizationId: string) {
   const [drivers, vehicles] = await Promise.all([
     prisma.driver.findMany({
       where: { organizationId, isActive: true, status: { in: ASSIGNABLE } },
@@ -45,7 +45,7 @@ async function eligible(organizationId: string) {
   return { drivers, vehicles };
 }
 
-function rank(order: DispatchOrder, { drivers, vehicles }: Awaited<ReturnType<typeof eligible>>) {
+export function rank(order: DispatchOrder, { drivers, vehicles }: Awaited<ReturnType<typeof eligible>>) {
   // A driver without a vehicle is offered the smallest spare one that fits
   const spare = vehicles
     .filter((v) => !v.driverId && (!order.weightKg || v.capacityKg >= order.weightKg))
@@ -139,6 +139,8 @@ export interface AssignOptions {
   /** Manual vehicle choice; defaults to the driver's own or the best spare */
   vehicleId?: string;
   routeOption?: number;
+  /** Set when the manager approved a what-if simulation; the order must be unchanged since */
+  via?: 'simulation';
 }
 
 export async function assignOrder(
@@ -146,6 +148,9 @@ export async function assignOrder(
   aiAssisted = false, options: AssignOptions = {}
 ) {
   const { order, current } = await findDispatchable(organizationId, orderId);
+  if (options.via === 'simulation' && order.status !== 'PENDING') {
+    throw new AppError('The order changed after the simulation. Run it again.', 409, 'STALE_SIMULATION');
+  }
   const pool = await eligible(organizationId);
   const driver = pool.drivers.find((d) => d.id === driverId);
   if (!driver) throw taken();
@@ -219,12 +224,15 @@ export async function assignOrder(
     await tx.auditLog.create({
       data: {
         organizationId, userId, action: 'DISPATCH_ASSIGN', entityType: 'Order', entityId: orderId,
-        newData: { driverId, vehicleId: vehicle.id, driver: `${driver.firstName} ${driver.lastName}`, plate: vehicle.plateNumber },
+        newData: {
+          driverId, vehicleId: vehicle.id, driver: `${driver.firstName} ${driver.lastName}`, plate: vehicle.plateNumber,
+          ...(options.via && { via: options.via }),
+        },
       },
     });
   });
 
-  await recordStatus(orderId, 'ASSIGNED', null, current ? 'Reassigned' : aiAssisted ? 'Assigned from an AI suggestion' : null);
+  await recordStatus(orderId, 'ASSIGNED', null, current ? 'Reassigned' : aiAssisted ? 'Assigned from an AI suggestion' : options.via ? 'Assigned after a what-if simulation' : null);
   emitToOrg(organizationId, 'dispatch:changed');
   return { orderId, driverId };
 }

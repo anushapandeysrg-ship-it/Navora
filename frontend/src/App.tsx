@@ -14,15 +14,14 @@ import { DriversPage } from './pages/DriversPage';
 import { VehiclesPage } from './pages/VehiclesPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { DispatchPage } from './pages/DispatchPage';
-import { RoutesPage } from './pages/RoutesPage';
+import { WhatIfPage } from './pages/WhatIfPage';
 import { AICopilotPage } from './pages/AICopilotPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { LiveFleetPage } from './pages/LiveFleetPage';
 import { ProfilePage } from './pages/ProfilePage';
-import {
-  SettingsPage,
-} from './pages/PlaceholderPages';
+import { SettingsPage } from './pages/SettingsPage';
+import { MaintenancePage } from './pages/MaintenancePage';
 
 export default function App() {
   return (
@@ -40,11 +39,14 @@ export default function App() {
             <Route path="/fleet"       element={<LiveFleetPage />} />
             <Route path="/orders"      element={<OrdersPage />} />
             <Route path="/dispatch"    element={<DispatchPage />} />
+            <Route path="/simulator"   element={<WhatIfPage />} />
             <Route path="/drivers"     element={<DriversPage />} />
             <Route path="/vehicles"    element={<VehiclesPage />} />
-            <Route path="/routes"      element={<RoutesPage />} />
+            {/* Routes were merged into Live Fleet; keep old links working */}
+            <Route path="/routes"      element={<Navigate to="/fleet" replace />} />
             <Route path="/analytics"   element={<AnalyticsPage />} />
             <Route path="/copilot"     element={<AICopilotPage />} />
+            <Route path="/maintenance" element={<MaintenancePage />} />
             <Route path="/settings"    element={<SettingsPage />} />
             <Route path="/calendar"    element={<CalendarPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
